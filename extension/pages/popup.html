@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AceNNN</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header">
+      <div class="brand-mark">
+        <img src="../icons/icon48.png" alt="AceNNN" />
+        <span>AceNNN</span>
+      </div>
+      <div class="popup-top-right">
+        <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle-btn" aria-label="Toggle theme">🌙</button>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="vi">VI</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="status-banner" id="status-banner">
+      <span class="status-dot" id="status-dot"></span>
+      <div class="status-copy">
+        <div id="status-text"></div>
+        <div class="status-sub" id="status-sub"></div>
+      </div>
+    </div>
+
+    <div class="perm-alert hidden" id="perm-alert">
+      <div class="perm-alert-text" id="perm-alert-text"></div>
+      <button type="button" class="btn btn-amber btn-block" id="grant-perm-btn"></button>
+    </div>
+
+    <!-- Warm Momentum Highlight Card -->
+    <section class="momentum-card">
+      <div class="momentum-top">
+        <span class="momentum-num" id="stat-today">0</span>
+        <div>
+          <div class="momentum-label" id="lbl-today"></div>
+          <div class="momentum-msg" id="momentum-msg"></div>
+        </div>
+      </div>
+      <div class="momentum-sub-row">
+        <div class="sub-metric">
+          <strong id="stat-redirects">0</strong>
+          <span id="lbl-redirects"></span>
+        </div>
+        <div class="sub-divider"></div>
+        <div class="sub-metric">
+          <strong id="stat-actions">0</strong>
+          <span id="lbl-actions"></span>
+        </div>
+      </div>
+    </section>
+
+    <div class="popup-actions">
+      <button type="button" class="btn btn-primary btn-block" id="proactive-btn"></button>
+      <button type="button" class="btn btn-secondary btn-block hidden" id="resume-btn"></button>
+      <div class="popup-action-pair">
+        <button type="button" class="btn btn-secondary" id="dashboard-btn"></button>
+        <button type="button" class="btn btn-ghost" id="pause-link-btn"></button>
+      </div>
+    </div>
+
+    <div class="incognito-note" id="incognito-note"></div>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

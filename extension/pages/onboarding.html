@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AceNNN — Welcome</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="onboarding.css" />
+</head>
+<body>
+  <div class="wizard-shell">
+    <header class="wizard-top">
+      <div class="brand-mark">
+        <img src="../icons/icon48.png" alt="AceNNN" />
+        <span>AceNNN</span>
+      </div>
+
+      <div class="progress-wrap" aria-label="Setup progress">
+        <div class="progress-dots" id="progress-dots">
+          <span class="p-dot active"></span>
+          <span class="p-dot"></span>
+          <span class="p-dot"></span>
+          <span class="p-dot"></span>
+        </div>
+        <span class="progress-label" id="progress-label"></span>
+      </div>
+
+      <div class="top-controls">
+        <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle-btn" aria-label="Toggle theme">🌙</button>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="vi">VI</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wizard-stage">
+      <!-- STEP 1: WARM WELCOME -->
+      <section class="card wizard-card step-pane" id="step-1">
+        <div class="welcome-art" aria-hidden="true">
+          <svg viewBox="0 0 220 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="110" cy="78" r="52" fill="rgba(42, 133, 94, 0.12)" />
+            <circle cx="110" cy="78" r="34" fill="rgba(217, 119, 87, 0.14)" />
+            <path d="M52 96 Q110 82 168 96" stroke="#2A855E" stroke-width="4" stroke-linecap="round" opacity="0.35"/>
+            <path d="M110 92 V46" stroke="#2A855E" stroke-width="5" stroke-linecap="round"/>
+            <path d="M110 66 C86 64 78 46 88 34 C102 36 110 50 110 66 Z" fill="#5CC995"/>
+            <path d="M110 58 C134 56 142 38 132 26 C118 28 110 42 110 58 Z" fill="#2A855E"/>
+            <circle cx="110" cy="24" r="6" fill="#E9B44C"/>
+            <circle cx="72" cy="36" r="3" fill="#D97757" opacity="0.7"/>
+            <circle cx="152" cy="32" r="3.5" fill="#E9B44C" opacity="0.8"/>
+          </svg>
+        </div>
+
+        <h1 class="welcome-title" id="welcome-headline"></h1>
+        <p class="welcome-sub" id="welcome-sub"></p>
+
+        <div class="promise-row">
+          <span class="promise-pill" id="promise-1"></span>
+          <span class="promise-pill" id="promise-2"></span>
+          <span class="promise-pill" id="promise-3"></span>
+        </div>
+
+        <div class="welcome-cta-wrap">
+          <button type="button" class="btn btn-primary btn-cta-lg" id="start-wizard-btn"></button>
+        </div>
+      </section>
+
+      <!-- STEP 2: PICK HOBBIES -->
+      <section class="card wizard-card step-pane hidden" id="step-2">
+        <div class="step-head">
+          <h2 id="step2-heading"></h2>
+          <p class="step-sub" id="step2-sub"></p>
+        </div>
+
+        <div class="preset-grid" id="preset-grid"></div>
+
+        <div class="custom-toggle-row">
+          <button type="button" class="btn btn-ghost btn-icon" id="toggle-custom-btn"></button>
+          <span class="selected-count-pill" id="selected-count-pill"></span>
+        </div>
+
+        <div class="custom-drawer hidden" id="custom-drawer">
+          <div class="custom-drawer-fields">
+            <input type="text" class="input" id="custom-name" />
+            <input type="text" class="input" id="custom-action" />
+          </div>
+          <button type="button" class="btn btn-secondary" id="add-custom-btn"></button>
+        </div>
+
+        <div class="selected-list" id="selected-list"></div>
+        <div class="error-text" id="step2-error"></div>
+
+        <div class="wizard-footer">
+          <button type="button" class="btn btn-ghost" id="step2-back-btn"></button>
+          <button type="button" class="btn btn-primary" id="step2-next-btn"></button>
+        </div>
+      </section>
+
+      <!-- STEP 3: CONVERSATIONAL IF-THEN PLAN -->
+      <section class="card wizard-card step-pane hidden" id="step-3">
+        <div class="step-head">
+          <h2 id="step3-heading"></h2>
+          <p class="step-sub" id="step3-sub"></p>
+        </div>
+
+        <div class="ifthen-builder">
+          <div class="builder-label" id="when-label"></div>
+          <div class="context-cards" id="context-cards"></div>
+
+          <div class="builder-label" id="then-label"></div>
+          <div class="then-cards" id="then-cards"></div>
+
+          <div class="ifthen-sentence-preview" id="ifthen-sentence-preview"></div>
+        </div>
+
+        <div class="wizard-footer">
+          <button type="button" class="btn btn-ghost" id="step3-back-btn"></button>
+          <button type="button" class="btn btn-primary" id="step3-next-btn"></button>
+        </div>
+      </section>
+
+      <!-- STEP 4: LIVE PREVIEW & ACTIVATE -->
+      <section class="card wizard-card step-pane hidden" id="step-4">
+        <div class="step-head">
+          <span class="pill" id="live-preview-badge"></span>
+          <h2 id="step4-heading" style="margin-top: 8px;"></h2>
+          <p class="step-sub" id="step4-sub"></p>
+        </div>
+
+        <div class="mini-redirect-preview">
+          <div class="mini-meme-thumb" id="mini-meme-svg"></div>
+          <div class="mini-meme-title" id="mini-meme-title"></div>
+          <div class="mini-action-box">
+            <span class="mini-action-emoji" id="mini-action-emoji">💧</span>
+            <div class="mini-action-text">
+              <strong id="mini-action-name"></strong>
+              <span id="mini-action-micro"></span>
+            </div>
+            <span class="mini-done-chip" id="mini-done-chip"></span>
+          </div>
+        </div>
+
+        <div class="privacy-tip-box">
+          <div class="privacy-tip-title" id="incognito-tip-title"></div>
+          <div class="privacy-tip-body" id="incognito-tip-body"></div>
+        </div>
+
+        <div id="onboard-perm-row" class="perm-callout hidden">
+          <p id="onboard-perm-desc"></p>
+          <button type="button" class="btn btn-primary" id="onboard-perm-btn"></button>
+        </div>
+
+        <div class="wizard-footer">
+          <button type="button" class="btn btn-ghost" id="step4-back-btn"></button>
+          <button type="button" class="btn btn-primary btn-cta-lg" id="finish-btn"></button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="onboarding.js"></script>
+</body>
+</html>

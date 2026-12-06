@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AceNNN — Resilience Dashboard</title>
+  <link rel="stylesheet" href="../styles/tokens.css" />
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+  <div class="dash-shell">
+    <header class="dash-header">
+      <div class="brand-mark">
+        <img src="../icons/icon48.png" alt="AceNNN" />
+        <div>
+          <div id="dash-title">AceNNN</div>
+          <div class="dash-sub" id="dash-subtitle"></div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button type="button" class="btn btn-secondary btn-sm" id="test-redirect-btn"></button>
+        <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle-btn" aria-label="Toggle theme">🌙</button>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="vi">VI</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="dash-perm-banner" class="perm-banner hidden">
+      <div>
+        <strong id="dash-perm-title"></strong>
+        <div class="perm-banner-desc" id="dash-perm-desc"></div>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="dash-perm-btn"></button>
+    </div>
+
+    <nav class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="overview" id="tab-overview"></button>
+      <button type="button" class="tab-btn" data-tab="hobbies" id="tab-hobbies"></button>
+      <button type="button" class="tab-btn" data-tab="memes" id="tab-memes"></button>
+      <button type="button" class="tab-btn" data-tab="protection" id="tab-protection"></button>
+      <button type="button" class="tab-btn" data-tab="data" id="tab-data"></button>
+    </nav>
+
+    <!-- OVERVIEW TAB -->
+    <section class="tab-panel" id="panel-overview">
+      <div class="metrics-grid">
+        <div class="card metric-card">
+          <div class="metric-icon-badge">🎯</div>
+          <div>
+            <div class="metric-val" id="m-redirects">0</div>
+            <div class="metric-lbl" id="ml-redirects"></div>
+          </div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-icon-badge">⚡</div>
+          <div>
+            <div class="metric-val" id="m-actions">0</div>
+            <div class="metric-lbl" id="ml-actions"></div>
+          </div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-icon-badge">🌊</div>
+          <div>
+            <div class="metric-val" id="m-surfed">0</div>
+            <div class="metric-lbl" id="ml-surfed"></div>
+          </div>
+        </div>
+        <div class="card metric-card">
+          <div class="metric-icon-badge">🌱</div>
+          <div>
+            <div class="metric-val" id="m-days">0</div>
+            <div class="metric-lbl" id="ml-days"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="anti-shame-banner" id="anti-shame-note"></div>
+
+      <div class="insights-grid">
+        <article class="card">
+          <h2 class="section-title" id="trigger-insights-title"></h2>
+          <div id="trigger-chart" class="bar-list"></div>
+        </article>
+
+        <article class="card">
+          <h2 class="section-title" id="tod-title"></h2>
+          <div id="tod-chart" class="bar-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- HOBBIES TAB -->
+    <section class="tab-panel hidden" id="panel-hobbies">
+      <article class="card stack-card">
+        <h2 class="section-title" id="hobbies-list-title">Hobbies &amp; 30-Second Micro-Actions</h2>
+        <div id="hobby-list" class="item-list"></div>
+
+        <div class="add-row">
+          <input type="text" class="input" id="new-hobby-name" />
+          <input type="text" class="input" id="new-hobby-action" />
+          <button type="button" class="btn btn-primary" id="add-hobby-btn"></button>
+        </div>
+      </article>
+
+      <article class="card stack-card">
+        <h2 class="section-title" id="ifthen-card-title"></h2>
+        <div class="form-grid-2">
+          <label class="field">
+            <span id="dash-if-label"></span>
+            <input type="text" class="input" id="dash-if-input" />
+          </label>
+          <label class="field">
+            <span id="dash-then-label"></span>
+            <select class="select" id="dash-then-select"></select>
+          </label>
+        </div>
+        <div class="row-end">
+          <button type="button" class="btn btn-secondary" id="save-ifthen-btn">Save</button>
+        </div>
+      </article>
+    </section>
+
+    <!-- MEMES TAB -->
+    <section class="tab-panel hidden" id="panel-memes">
+      <article class="card stack-card">
+        <div class="toggle-row">
+          <div>
+            <h2 class="section-title" id="meme-sources-title"></h2>
+            <p class="muted" id="meme-sources-desc"></p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="meme-sync-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="toggle-row sub-toggle-row">
+          <span class="sub-toggle-label" id="include-builtin-label"></span>
+          <label class="switch">
+            <input type="checkbox" id="include-builtin-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="sync-toolbar">
+          <div class="sync-meta">
+            <span class="pill" id="meme-cached-pill">0</span>
+            <span class="muted-inline" id="meme-last-synced"></span>
+          </div>
+          <div class="sync-controls">
+            <select class="select select-compact" id="meme-interval-select"></select>
+            <button type="button" class="btn btn-primary btn-sm" id="sync-memes-btn"></button>
+          </div>
+        </div>
+
+        <div id="meme-sources-list" class="source-list"></div>
+
+        <div class="add-row">
+          <input type="text" class="input" id="new-meme-source-name" />
+          <input type="url" class="input" id="new-meme-source-url" />
+          <button type="button" class="btn btn-secondary" id="add-meme-source-btn"></button>
+        </div>
+      </article>
+
+      <article class="card stack-card">
+        <h2 class="section-title" id="custom-memes-title"></h2>
+        <p class="muted" id="custom-memes-desc"></p>
+
+        <div class="custom-meme-form">
+          <input type="text" class="input" id="custom-meme-headline" />
+          <input type="text" class="input" id="custom-meme-punchline" />
+          <div class="custom-meme-upload-row">
+            <label class="btn btn-ghost btn-sm file-label">
+              <span id="custom-meme-file-label"></span>
+              <input type="file" id="custom-meme-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+            </label>
+            <span class="muted-inline" id="custom-meme-file-name"></span>
+            <button type="button" class="btn btn-primary" id="add-custom-meme-btn"></button>
+          </div>
+        </div>
+
+        <div id="custom-memes-list" class="item-list"></div>
+      </article>
+    </section>
+
+    <!-- PROTECTION TAB -->
+    <section class="tab-panel hidden" id="panel-protection">
+      <article class="card stack-card">
+        <div class="toggle-row">
+          <div>
+            <h2 class="section-title" id="blocklist-sources-title"></h2>
+            <p class="muted" id="blocklist-sources-desc"></p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="blocklist-sync-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="sync-toolbar">
+          <div class="sync-meta">
+            <span class="pill" id="blocklist-cached-pill">0</span>
+            <span class="muted-inline" id="blocklist-last-synced"></span>
+          </div>
+          <div class="sync-controls">
+            <select class="select select-compact" id="blocklist-interval-select"></select>
+            <button type="button" class="btn btn-primary btn-sm" id="sync-blocklists-btn"></button>
+          </div>
+        </div>
+
+        <div id="blocklist-sources-list" class="source-list"></div>
+
+        <div class="add-row">
+          <input type="text" class="input" id="new-blocklist-name" />
+          <input type="url" class="input" id="new-blocklist-url" />
+          <button type="button" class="btn btn-secondary" id="add-blocklist-btn"></button>
+        </div>
+      </article>
+
+      <article class="card stack-card">
+        <div class="toggle-row">
+          <div>
+            <h2 class="section-title" id="default-list-label"></h2>
+            <p class="muted" id="default-list-desc"></p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="default-list-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </article>
+
+      <article class="card stack-card">
+        <h2 class="section-title" id="custom-domains-title"></h2>
+        <p class="muted" id="custom-domains-desc"></p>
+
+        <div class="domain-add-row">
+          <input type="text" class="input" id="domain-input" />
+          <button type="button" class="btn btn-primary" id="add-domain-btn"></button>
+        </div>
+        <div class="error-inline" id="domain-error"></div>
+        <div id="domain-list" class="chip-list"></div>
+      </article>
+
+      <article class="card stack-card">
+        <div class="toggle-row">
+          <div>
+            <h2 class="section-title" id="strict-title"></h2>
+            <p class="muted" id="strict-desc"></p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="strict-toggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="form-grid-2 strict-hours-row">
+          <label class="field">
+            <span id="strict-start-lbl"></span>
+            <select class="select" id="strict-start"></select>
+          </label>
+          <label class="field">
+            <span id="strict-end-lbl"></span>
+            <select class="select" id="strict-end"></select>
+          </label>
+        </div>
+      </article>
+
+      <article class="card stack-card">
+        <h2 class="section-title" id="pause-title"></h2>
+        <p class="muted" id="pause-desc"></p>
+
+        <div id="pause-strict-warning" class="warn-box hidden"></div>
+
+        <div id="pause-active-box" class="active-pause-box hidden">
+          <span id="pause-active-text"></span>
+          <button type="button" class="btn btn-primary btn-sm" id="dash-resume-btn"></button>
+        </div>
+
+        <div id="pause-friction-flow">
+          <textarea class="textarea" rows="2" id="pause-reason"></textarea>
+          <div class="friction-actions">
+            <button type="button" class="btn btn-secondary" id="start-countdown-btn"></button>
+            <button type="button" class="btn btn-danger hidden" id="confirm-pause-btn"></button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- DATA TAB -->
+    <section class="tab-panel hidden" id="panel-data">
+      <article class="card stack-card">
+        <h2 class="section-title">100% Local-First Privacy</h2>
+        <p class="muted">
+          AceNNN stores your hobbies, check-ins, and custom domains strictly inside your browser's local storage.
+          Blocklists and SFW memes are fetched directly from the community endpoints you configure—no central AceNNN server or tracking exists.
+        </p>
+
+        <div class="data-actions">
+          <button type="button" class="btn btn-secondary" id="export-btn"></button>
+          <label class="btn btn-secondary file-label">
+            <span id="import-btn-text"></span>
+            <input type="file" id="import-input" accept="application/json" hidden />
+          </label>
+          <button type="button" class="btn btn-ghost" id="reopen-onboard-btn"></button>
+        </div>
+
+        <hr class="divider" />
+
+        <div>
+          <button type="button" class="btn btn-danger" id="reset-btn"></button>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

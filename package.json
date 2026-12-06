@@ -1,0 +1,16 @@
+{
+  "name": "acennn",
+  "version": "0.1.0",
+  "description": "Free, open-source, local-first anti-shame browser extension that redirects urges into tiny positive habits.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.js",
+    "validate": "node --test tests/manifest.test.js"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

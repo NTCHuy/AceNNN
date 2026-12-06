@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "AceNNN",
+  "version": "0.1.0",
+  "description": "Free, open-source, local-first anti-shame blocker that gently redirects urges into 30-second positive habits.",
+  "permissions": [
+    "declarativeNetRequest",
+    "storage",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "AceNNN — Anti-Shame Habit Redirect",
+    "default_popup": "pages/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "options_page": "pages/dashboard.html",
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "default_blocklist",
+        "enabled": true,
+        "path": "rules/default-blocklist.json"
+      }
+    ]
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "pages/redirect.html"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ]
+}
