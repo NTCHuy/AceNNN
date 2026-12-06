@@ -37,6 +37,12 @@ const TARGETS = {
   "dashboard-memes": { size: "1280,820", path: "pages/dashboard.html?tab=memes" },
   "dashboard-protection": { size: "1280,820", path: "pages/dashboard.html?tab=protection" },
   "dashboard-vi": { size: "1280,820", path: "pages/dashboard.html?lang=vi" },
+  "mobile-redirect": { size: "390,844", path: "pages/redirect.html?preview=1" },
+  "mobile-redirect-tall": { size: "390,844", path: "pages/redirect.html?preview=1&demoTallImg=1" },
+  "mobile-onboarding-1": { size: "390,844", path: "pages/onboarding.html?step=1" },
+  "mobile-onboarding-2": { size: "390,844", path: "pages/onboarding.html?step=2" },
+  "mobile-popup": { size: "390,680", path: "pages/popup.html" },
+  "mobile-dashboard": { size: "390,844", path: "pages/dashboard.html" },
 };
 
 const ITER_PRESETS = {
@@ -45,6 +51,7 @@ const ITER_PRESETS = {
   "3": ["popup", "dashboard", "dashboard-memes", "dashboard-protection", "redirect"],
   "4": ["redirect", "redirect-mobile", "redirect-vi", "onboarding-step1-vi", "onboarding-step2-vi", "popup-vi", "dashboard-vi"],
   "5": ["onboarding-step1", "onboarding-step2", "redirect", "redirect-light", "redirect-vi", "popup", "dashboard", "dashboard-vi"],
+  "mobile": ["mobile-redirect", "mobile-redirect-tall", "mobile-onboarding-1", "mobile-onboarding-2", "mobile-popup", "mobile-dashboard"],
 };
 
 const iterNum = process.argv[2] || "1";

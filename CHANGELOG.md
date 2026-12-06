@@ -2,6 +2,16 @@
 
 All notable changes to **AceNNN** will be documented in this file.
 
+## [0.2.0] - 2026-12-06
+
+### Added
+- **Mobile Browser Extension Support (Android & iOS):**
+  - Added `browser_specific_settings.gecko_android` (`strict_min_version: "121.0"`) to Firefox builds for **Firefox for Android** compatibility.
+  - Added dedicated **Safari Web Extension (`dist/safari/`)** build target and `acennn-safari-v*.zip` release archive for iOS/iPadOS & macOS via `xcrun safari-web-extension-converter`.
+  - Added mobile-aware runtime guards in `browser-api.js` and `background.js` (`isMobileBrowser()`, `safeSetBadge()`, mobile dynamic DNR rule budget).
+- **Mobile-First Responsive UI Polish:** Updated `popup.css`, `redirect.css`, `onboarding.css`, and `dashboard.css` with fluid mobile layouts (`360px`–`430px`), `≥ 44px` touch targets, `16px` inputs (preventing iOS zoom), and safe-area padding.
+- **Tabbed Browser & Mobile README:** Reorganized `README.md` with expandable platform install tabs right at the top covering Desktop (Chrome/Brave/Edge, Firefox) and Mobile (Firefox Android, Lemur/Quetta/Edge Android, Orion & Safari iOS).
+
 ## [0.1.1] - 2026-12-06
 
 ### Fixed

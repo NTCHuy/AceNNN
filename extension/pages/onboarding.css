@@ -479,7 +479,64 @@
 }
 
 @media (max-width: 600px) {
+  .wizard-shell {
+    padding: 14px 14px max(28px, env(safe-area-inset-bottom));
+  }
+
+  .wizard-top {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .progress-wrap {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+
   .wizard-card {
-    padding: 20px 16px;
+    padding: 20px 15px;
+  }
+
+  .preset-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
+  }
+
+  .preset-btn {
+    padding: 11px 11px;
+  }
+
+  .input,
+  .select {
+    font-size: 16px;
+  }
+
+  .btn,
+  .choice-card {
+    min-height: 44px;
+  }
+
+  .mini-action-box {
+    flex-wrap: wrap;
+  }
+
+  .mini-done-chip {
+    width: 100%;
+    text-align: center;
+  }
+
+  .wizard-footer {
+    flex-wrap: wrap;
+  }
+
+  .wizard-footer .btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 380px) {
+  .preset-grid {
+    grid-template-columns: 1fr;
   }
 }

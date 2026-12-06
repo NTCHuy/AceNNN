@@ -32,4 +32,5 @@ jobs:
           files: |
             dist/acennn-chrome-*.zip
             dist/acennn-firefox-*.xpi
+            dist/acennn-safari-*.zip
           generate_release_notes: true

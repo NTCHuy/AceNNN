@@ -7,6 +7,7 @@ const SRC_DIR = path.join(ROOT, "extension");
 const DIST_DIR = path.join(ROOT, "dist");
 const CHROME_DIR = path.join(DIST_DIR, "chrome");
 const FIREFOX_DIR = path.join(DIST_DIR, "firefox");
+const SAFARI_DIR = path.join(DIST_DIR, "safari");
 const shouldZip = process.argv.includes("--zip");
 
 const baseManifest = JSON.parse(
@@ -50,7 +51,25 @@ function buildFirefoxManifest(manifest) {
       id: "acennn@acennn.org",
       strict_min_version: "121.0",
     },
+    gecko_android: {
+      strict_min_version: "121.0",
+    },
   };
+  return out;
+}
+
+function buildSafariManifest(manifest) {
+  const out = structuredClone(manifest);
+  out.background = {
+    service_worker: "background.js",
+    type: "module",
+  };
+  delete out.options_page;
+  out.options_ui = {
+    page: "pages/dashboard.html",
+    open_in_tab: true,
+  };
+  delete out.browser_specific_settings;
   return out;
 }
 
@@ -83,9 +102,11 @@ with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zf:
 
 resetDir(CHROME_DIR);
 resetDir(FIREFOX_DIR);
+resetDir(SAFARI_DIR);
 
 copyTree(SRC_DIR, CHROME_DIR);
 copyTree(SRC_DIR, FIREFOX_DIR);
+copyTree(SRC_DIR, SAFARI_DIR);
 
 fs.writeFileSync(
   path.join(CHROME_DIR, "manifest.json"),
@@ -99,17 +120,27 @@ fs.writeFileSync(
   "utf8"
 );
 
+fs.writeFileSync(
+  path.join(SAFARI_DIR, "manifest.json"),
+  JSON.stringify(buildSafariManifest(baseManifest), null, 2) + "\n",
+  "utf8"
+);
+
 console.log("Built AceNNN targets:");
-console.log(` - Chrome/Edge/Brave: ${CHROME_DIR}`);
-console.log(` - Firefox:           ${FIREFOX_DIR}`);
+console.log(` - Chrome/Edge/Brave & Android Chromium: ${CHROME_DIR}`);
+console.log(` - Firefox (Desktop & Android):          ${FIREFOX_DIR}`);
+console.log(` - Safari (macOS & iOS Web Extension):   ${SAFARI_DIR}`);
 
 if (shouldZip) {
-  const version = baseManifest.version || "0.1.1";
+  const version = baseManifest.version || "0.2.0";
   const chromeZip = path.join(DIST_DIR, `acennn-chrome-v${version}.zip`);
   const firefoxXpi = path.join(DIST_DIR, `acennn-firefox-v${version}.xpi`);
+  const safariZip = path.join(DIST_DIR, `acennn-safari-v${version}.zip`);
   createZipArchive(CHROME_DIR, chromeZip);
   createZipArchive(FIREFOX_DIR, firefoxXpi);
+  createZipArchive(SAFARI_DIR, safariZip);
   console.log("Packaged release archives:");
   console.log(` - ${chromeZip}`);
   console.log(` - ${firefoxXpi}`);
+  console.log(` - ${safariZip}`);
 }

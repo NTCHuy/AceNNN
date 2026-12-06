@@ -20,7 +20,7 @@ function clone(obj) {
 
 export function createDefaultState(lang = detectDefaultLanguage()) {
   return {
-    version: "0.1.1",
+    version: "0.2.0",
     language: lang === "vi" ? "vi" : "en",
     theme: "auto",
     onboardingCompleted: false,
@@ -231,7 +231,7 @@ export function mergeWithDefaults(partial) {
   return {
     ...defaults,
     ...partial,
-    version: "0.1.1",
+    version: "0.2.0",
     theme:
       partial.theme === "light" || partial.theme === "dark" || partial.theme === "auto"
         ? partial.theme

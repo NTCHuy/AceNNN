@@ -14,6 +14,28 @@ export function isFirefox() {
   }
 }
 
+export function isMobileBrowser() {
+  try {
+    const ua = globalThis.navigator?.userAgent || "";
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+  } catch {
+    return false;
+  }
+}
+
+export async function safeSetBadge(text, color = null) {
+  try {
+    if (extApi?.action?.setBadgeText) {
+      await extApi.action.setBadgeText({ text });
+    }
+    if (color && extApi?.action?.setBadgeBackgroundColor) {
+      await extApi.action.setBadgeBackgroundColor({ color });
+    }
+  } catch {
+    // Some mobile browsers (e.g. Firefox for Android, Orion iOS) do not support action badges
+  }
+}
+
 export function getDynamicRuleLimit() {
   const apiLimit = Number(extApi?.declarativeNetRequest?.MAX_NUMBER_OF_DYNAMIC_RULES);
   if (Number.isFinite(apiLimit) && apiLimit > 0) {

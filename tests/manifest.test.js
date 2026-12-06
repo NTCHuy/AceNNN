@@ -6,15 +6,16 @@ import path from "node:path";
 const EXT_DIR = path.resolve("extension");
 const CHROME_DIST = path.resolve("dist/chrome");
 const FIREFOX_DIST = path.resolve("dist/firefox");
+const SAFARI_DIST = path.resolve("dist/safari");
 
 describe("Manifest V3 & Static Blocklist Integrity", () => {
   const manifestPath = path.join(EXT_DIR, "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 
-  it("defines valid Manifest V3 metadata for v0.1.1", () => {
+  it("defines valid Manifest V3 metadata for v0.2.0", () => {
     assert.equal(manifest.manifest_version, 3);
     assert.equal(manifest.name, "AceNNN");
-    assert.equal(manifest.version, "0.1.1");
+    assert.equal(manifest.version, "0.2.0");
     assert.ok(manifest.permissions.includes("declarativeNetRequest"));
     assert.ok(manifest.permissions.includes("storage"));
     assert.ok(manifest.permissions.includes("alarms"));
@@ -63,9 +64,10 @@ describe("Manifest V3 & Static Blocklist Integrity", () => {
     }
   });
 
-  it("produces clean Chrome and Firefox manifests in dist/", () => {
+  it("produces clean Chrome, Firefox (Desktop & Android), and Safari manifests in dist/", () => {
     assert.ok(fs.existsSync(path.join(CHROME_DIST, "manifest.json")), "Run npm run build first");
     assert.ok(fs.existsSync(path.join(FIREFOX_DIST, "manifest.json")), "Run npm run build first");
+    assert.ok(fs.existsSync(path.join(SAFARI_DIST, "manifest.json")), "Run npm run build first");
 
     const chromeManifest = JSON.parse(
       fs.readFileSync(path.join(CHROME_DIST, "manifest.json"), "utf8")
@@ -81,6 +83,19 @@ describe("Manifest V3 & Static Blocklist Integrity", () => {
     assert.equal(firefoxManifest.background.type, "module");
     assert.equal(firefoxManifest.background.service_worker, undefined);
     assert.equal(firefoxManifest.browser_specific_settings?.gecko?.id, "acennn@acennn.org");
+    assert.equal(
+      firefoxManifest.browser_specific_settings?.gecko_android?.strict_min_version,
+      "121.0"
+    );
     assert.equal(firefoxManifest.options_ui?.page, "pages/dashboard.html");
+
+    const safariManifest = JSON.parse(
+      fs.readFileSync(path.join(SAFARI_DIST, "manifest.json"), "utf8")
+    );
+    assert.equal(safariManifest.background.service_worker, "background.js");
+    assert.equal(safariManifest.background.type, "module");
+    assert.equal(safariManifest.options_ui?.page, "pages/dashboard.html");
+    assert.equal(safariManifest.options_page, undefined);
+    assert.equal(safariManifest.browser_specific_settings, undefined);
   });
 });

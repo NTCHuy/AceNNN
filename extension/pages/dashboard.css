@@ -567,3 +567,68 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+
+@media (max-width: 640px) {
+  .dash-shell {
+    padding: 16px 14px max(36px, env(safe-area-inset-bottom));
+  }
+
+  .header-right {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .tab-bar {
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tab-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .metric-card {
+    padding: 14px 12px;
+  }
+
+  .source-row,
+  .hobby-row,
+  .active-pause-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .source-actions {
+    justify-content: space-between;
+  }
+
+  .domain-add-row,
+  .sync-toolbar,
+  .data-actions {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sync-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .input,
+  .select,
+  .textarea {
+    font-size: 16px;
+  }
+
+  .btn {
+    min-height: 44px;
+  }
+}

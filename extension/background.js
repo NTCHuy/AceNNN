@@ -2,6 +2,8 @@ import {
   extApi,
   getDynamicRuleLimit,
   hasRequiredHostPermissions,
+  isMobileBrowser,
+  safeSetBadge,
 } from "./lib/browser-api.js";
 import { getState, updateState, getCache, updateCache } from "./lib/storage.js";
 import {
@@ -78,8 +80,9 @@ export async function syncBlockingRules() {
 
     if (state.settings.blocklistSync?.enabled) {
       const maxDynamic = getDynamicRuleLimit();
-      // Reserve headroom for custom rules (up to 500) + safety buffer
-      const syncedBudget = Math.min(2000, Math.max(100, maxDynamic - 600));
+      // Reserve headroom for custom rules (up to 500) + safety buffer; use tighter cap on mobile
+      const mobileCap = isMobileBrowser() ? 800 : 2000;
+      const syncedBudget = Math.min(mobileCap, Math.max(100, maxDynamic - 600));
       const customSet = new Set(customDomains);
       syncedRules = buildChunkedBlockRules(cache.blocklist?.domains || [], {
         maxRules: syncedBudget,
@@ -106,18 +109,15 @@ export async function syncBlockingRules() {
 
   const hasHostPermission = await hasRequiredHostPermissions();
 
-  // Update toolbar badge
+  // Update toolbar badge (safely skipped on mobile browsers that omit badge APIs)
   if (!hasHostPermission) {
-    await extApi.action.setBadgeText({ text: "!" });
-    await extApi.action.setBadgeBackgroundColor({ color: "#E11D48" });
+    await safeSetBadge("!", "#E11D48");
   } else if (paused) {
-    await extApi.action.setBadgeText({ text: "II" });
-    await extApi.action.setBadgeBackgroundColor({ color: "#D97706" });
+    await safeSetBadge("II", "#D97706");
   } else if (strictActive) {
-    await extApi.action.setBadgeText({ text: "S" });
-    await extApi.action.setBadgeBackgroundColor({ color: "#0D9488" });
+    await safeSetBadge("S", "#0D9488");
   } else {
-    await extApi.action.setBadgeText({ text: "" });
+    await safeSetBadge("");
   }
 
   return {

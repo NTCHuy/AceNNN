@@ -2,10 +2,10 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2a855e.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-2a855e.svg)](#quick-install)
-[![Browsers](https://img.shields.io/badge/Browsers-Chrome%20%7C%20Brave%20%7C%20Edge%20%7C%20Firefox-2a855e.svg)](#quick-install)
+[![Desktop & Mobile](https://img.shields.io/badge/Platforms-Desktop%20%7C%20Android%20%7C%20iOS-2a855e.svg)](#quick-install)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local--First-2a855e.svg)](PRIVACY.md)
 
-**Free, open-source, 100% local-first anti-shame browser extension** that breaks autopilot urges with humor and nudges you toward a 30-second positive habit.
+**Free, open-source, 100% local-first anti-shame browser extension** for **Desktop & Mobile** that breaks autopilot urges with humor and nudges you toward a 30-second positive habit.
 
 Zero accounts. Zero central servers. Zero tracking. Zero fragile "Day 0" guilt resets.
 
@@ -13,41 +13,111 @@ Zero accounts. Zero central servers. Zero tracking. Zero fragile "Day 0" guilt r
 
 ## Quick Install
 
-### Option A — Install from Source (Chrome, Brave, Edge & Firefox)
+Pick your browser or mobile platform below (click any tab to expand):
 
-Requires **Node.js ≥ 18** (zero external npm dependencies):
+> **Quick jump:**
+> [🌐 Chrome / Brave / Edge](#tab-chrome) · [🦊 Firefox Desktop](#tab-firefox) · [📱 Firefox Android](#tab-firefox-android) · [🤖 Android Chromium](#tab-android-chromium) · [🍎 iOS (Orion & Safari)](#tab-ios)
 
-```bash
-git clone https://github.com/NTCHuy/AceNNN.git
-cd AceNNN
-npm run build
-```
+<a id="tab-chrome"></a>
+<details open>
+<summary><strong>🌐 Chrome / Brave / Edge (Desktop)</strong></summary>
 
-This generates clean browser-specific Manifest V3 builds in `dist/chrome/` and `dist/firefox/`.
+1. Download **`acennn-chrome-v*.zip`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) and unzip it — **or** build from source:
+   ```bash
+   git clone https://github.com/NTCHuy/AceNNN.git && cd AceNNN && npm run build
+   ```
+   *(Use the generated `dist/chrome/` folder.)*
+2. Open `chrome://extensions` (or `brave://extensions` / `edge://extensions`).
+3. Toggle on **Developer mode** (top-right).
+4. Click **Load unpacked** and select `dist/chrome/` (or the unzipped release folder).
+5. *(Recommended)* Click **Details** → enable **Allow in Incognito**, and pin **AceNNN** to your toolbar.
 
-#### Chrome / Brave / Edge
-1. Open `chrome://extensions` (or `brave://extensions` / `edge://extensions`).
-2. Toggle on **Developer mode** (top-right).
-3. Click **Load unpacked** and select `AceNNN/dist/chrome/`.
-4. *(Recommended)* Click **Details** → enable **Allow in Incognito**, and pin **AceNNN** to your toolbar.
+</details>
 
-#### Firefox (121+)
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on...** and select `AceNNN/dist/firefox/manifest.json`.
-   *(Temporary add-ons unload when Firefox closes. For permanent installs, grab the `.xpi` from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) or run `npm run package` to build `dist/acennn-firefox-v*.xpi`.)*
-3. **Important on Firefox:** Firefox MV3 treats site access as optional on install. Click **Enable Site Access** in the AceNNN popup, onboarding wizard, or Dashboard banner once so AceNNN can intercept and redirect blocked sites locally.
+<a id="tab-firefox"></a>
+<details>
+<summary><strong>🦊 Firefox (Desktop 121+)</strong></summary>
+
+1. Build from source (`npm run build` → `dist/firefox/`) **or** download **`acennn-firefox-v*.xpi`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases).
+2. For temporary testing: open `about:debugging#/runtime/this-firefox` → click **Load Temporary Add-on...** → select `dist/firefox/manifest.json`.
+   *(For permanent installation, install a signed `.xpi` via `about:addons` → gear icon → **Install Add-on From File...**.)*
+3. **Important on Firefox:** Firefox MV3 treats site access as optional on install. Click **Enable Site Access** once in the AceNNN popup, onboarding wizard, or Dashboard banner so AceNNN can intercept and redirect blocked sites locally.
 4. *(Recommended)* Open `about:addons` → **AceNNN** → set **Run in Private Windows** to **Allow**.
 
-### Option B — Install Prebuilt Package (GitHub Releases)
-1. Download the latest archive from **[Releases](https://github.com/NTCHuy/AceNNN/releases)**:
-   - Chromium (`acennn-chrome-v*.zip`): unzip it, then follow **Chrome / Brave / Edge** above pointing to the unzipped folder.
-   - Firefox (`acennn-firefox-v*.xpi`): open `about:addons` → gear icon → **Install Add-on From File...** (or load via `about:debugging` if unsigned).
+</details>
+
+<a id="tab-firefox-android"></a>
+<details>
+<summary><strong>📱 Firefox for Android (121+)</strong></summary>
+
+AceNNN includes native `gecko_android` support, mobile-sized DNR rule budgets, and responsive phone layouts.
+
+1. **Method 1 — Install `.xpi` directly (Firefox Nightly / Beta / Fennec F-Droid):**
+   - Open Firefox Settings → **About Firefox** → tap the Firefox logo 5 times to unlock **Debug menu** (or enable **Custom Add-on collection**).
+   - Enable **Install extension from file** in Settings, or sideload `acennn-firefox-v*.xpi` from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases).
+2. **Method 2 — USB Debugging from Desktop (`web-ext`):**
+   ```bash
+   npm run build
+   npx web-ext run -t firefox-android --adb-device <YOUR_DEVICE_ID> -s dist/firefox
+   ```
+3. **First-run step on Android:** Open the AceNNN extension menu → tap **Enable Site Access** once (required by Firefox MV3), and optionally allow **Run in Private Windows** in **Add-ons Manager**.
+
+</details>
+
+<a id="tab-android-chromium"></a>
+<details>
+<summary><strong>🤖 Android Chromium (Lemur Browser, Quetta, Edge Mobile)</strong></summary>
+
+Chromium-based Android browsers with extension support run the same Manifest V3 build (`acennn-chrome-v*.zip` / `dist/chrome/`):
+
+- **Lemur Browser (supports direct `.zip` sideload):**
+  1. Download **`acennn-chrome-v*.zip`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) onto your phone.
+  2. Open **Extensions** → toggle **Developer mode** → tap **`+ (from .zip/.crx)`** and select `acennn-chrome-v*.zip`.
+  3. Enable **Allow in Incognito** in AceNNN extension details.
+- **Quetta Browser:**
+  1. Open Quetta **Extensions** → enable **Developer mode** → load the unzipped `dist/chrome/` folder (or `.zip` if supported by your Quetta build).
+- **Microsoft Edge (Android):**
+  - Supports MV3 extensions via the mobile Extensions menu (once published to Edge Add-ons, or via Developer options on Canary/Edge Android builds).
+
+</details>
+
+<a id="tab-ios"></a>
+<details>
+<summary><strong>🍎 iOS &amp; iPadOS (Orion Browser &amp; Safari Web Extension)</strong></summary>
+
+- **Option 1 — Orion Browser by Kagi (Easiest, no Mac/Xcode needed):**
+  1. Install **Orion Browser** from the iOS App Store and enable **Chrome/Firefox Extensions** in Orion Settings → **Advanced**.
+  2. Download **`acennn-chrome-v*.zip`** (or `acennn-firefox-v*.xpi`) from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) to the Files app.
+  3. Open Orion → **Extensions** → **Install from File** (or load unpacked) and select the archive.
+  4. Grant site permissions when prompted.
+
+- **Option 2 — Safari Web Extension (via Xcode on macOS):**
+  1. Build the dedicated Safari MV3 bundle (`dist/safari/`):
+     ```bash
+     npm run build
+     xcrun safari-web-extension-converter dist/safari --project-location ./safari-xcode --app-name AceNNN --bundle-identifier org.acennn.safari
+     ```
+  2. Open the generated Xcode project, select your iOS device (or simulator), and build/run onto your iPhone/iPad.
+  3. On iOS, open **Settings → Safari → Extensions → AceNNN** → turn **On**, allow **All Websites**, and optionally allow **Private Browsing**.
+
+</details>
+
+### Browser & Mobile Compatibility Matrix
+
+| Platform / Browser | Target Bundle | Blocklist (`declarativeNetRequest`) | Mobile Responsive UI | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| **Chrome / Brave / Edge (Desktop)** | `dist/chrome/` | Up to 30,000 dynamic rules | Yes | Load unpacked or `.zip` |
+| **Firefox (Desktop 121+)** | `dist/firefox/` | Up to 5,000 dynamic rules | Yes | Click **Enable Site Access** once |
+| **Firefox for Android (121+)** | `dist/firefox/` | Up to 5,000 (`gecko_android`) | Yes | Mobile rule budget & touch UI |
+| **Lemur / Quetta / Edge (Android)** | `dist/chrome/` | Chromium DNR | Yes | Sideload `.zip` in Developer mode |
+| **Orion Browser (iOS)** | `dist/chrome/` or `.xpi` | WebKit DNR compatibility | Yes | Install archive in Orion settings |
+| **Safari (iOS / macOS)** | `dist/safari/` | Safari Web Extension MV3 | Yes | Convert via `xcrun safari-web-extension-converter` |
 
 ### Safe 10-Second Test (Without Visiting Any Adult Site)
 1. Open the AceNNN **Dashboard → Blocklist & Friction**.
 2. Add `example.com` under **Custom Domains**.
 3. Open a new tab and visit `https://example.com` — AceNNN immediately redirects you to the Pattern-Interrupt page.
-4. Click **I did it!** or **Close this tab**, then remove `example.com` when done testing.
+4. Tap **I did it!** or **Close this tab**, then remove `example.com` when done testing.
 
 ---
 
@@ -71,7 +141,7 @@ AceNNN separates the extension engine from blocklists and meme feeds so it stays
 1. **Multi-Source Community Blocklists (Auto-Updating):**
    - Syncs on a user-chosen schedule (`24h` / `3d` / `7d`) directly from **StevenBlack Porn Hosts**, **HaGeZi NSFW Domains**, and **OISD NSFW** (with automatic GitHub mirror failover).
    - Supports adding **any custom blocklist URL** in Hosts (`0.0.0.0`), Adblock (`||domain^`), Wildcard (`*.domain`), or plain domain formats.
-   - Packs domains into compact `declarativeNetRequest` `requestDomains` chunks (adapting automatically to Firefox's 5,000 and Chrome's 30,000 dynamic rule limits) and preserves cached lists if offline.
+   - Packs domains into compact `declarativeNetRequest` `requestDomains` chunks (automatically tuning rule budgets for Desktop vs. Mobile browsers) and preserves cached lists if offline.
 2. **Multi-Source SFW Meme Engine:**
    - **8 Built-in Offline SVG Memes:** Always work with zero internet connection.
    - **Community SFW Feeds:** Periodically fetches wholesome/motivation memes via `meme-api.com` (strictly filtering out `nsfw` / `spoiler` posts and non-HTTPS links), falling back automatically to offline SVGs if an image fails to load.
@@ -111,8 +181,8 @@ Read the full policy in [PRIVACY.md](PRIVACY.md). In short:
 ## Development & Packaging
 
 ```bash
-npm run build     # Build unpacked targets into dist/chrome/ and dist/firefox/
-npm run package   # Build unpacked targets + .zip (Chrome) and .xpi (Firefox) archives
+npm run build     # Build unpacked targets into dist/chrome/, dist/firefox/, dist/safari/
+npm run package   # Build unpacked targets + .zip (Chrome/Safari) and .xpi (Firefox) archives
 npm test          # Run Node built-in unit & manifest integrity tests
 ```
 

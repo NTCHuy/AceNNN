@@ -434,23 +434,44 @@
     height: auto;
     max-height: none;
     min-height: 100vh;
-    padding: 12px 14px 18px;
+    padding: 12px 14px max(22px, env(safe-area-inset-bottom));
+  }
+
+  .cinema-top {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .top-right {
+    gap: 6px;
   }
 
   .meme-frame {
     max-height: none;
+    padding: 10px;
   }
 
   .meme-visual {
-    height: clamp(220px, 40vh, 360px);
+    height: clamp(200px, 38vh, 340px);
   }
 
   .action-pill-card {
     flex-direction: column;
     align-items: stretch;
+    gap: 12px;
   }
 
   .btn-hero {
     width: 100%;
+    min-height: 48px;
+  }
+
+  .dock-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+
+  .modal-sheet {
+    padding: 20px 16px;
   }
 }
