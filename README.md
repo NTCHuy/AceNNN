@@ -36,7 +36,7 @@ Pick your browser or mobile platform below (click any tab to expand):
 
 <a id="tab-firefox"></a>
 <details>
-<summary><strong>🦊 Firefox (Desktop 121+)</strong></summary>
+<summary><strong>🦊 Firefox (Desktop 140+)</strong></summary>
 
 1. Build from source (`npm run build` → `dist/firefox/`) **or** download **`acennn-firefox-v*.xpi`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases).
 2. For temporary testing: open `about:debugging#/runtime/this-firefox` → click **Load Temporary Add-on...** → select `dist/firefox/manifest.json`.
@@ -48,7 +48,7 @@ Pick your browser or mobile platform below (click any tab to expand):
 
 <a id="tab-firefox-android"></a>
 <details>
-<summary><strong>📱 Firefox for Android (121+)</strong></summary>
+<summary><strong>📱 Firefox for Android (142+)</strong></summary>
 
 AceNNN includes native `gecko_android` support, mobile-sized DNR rule budgets, and responsive phone layouts.
 
@@ -107,8 +107,8 @@ Chromium-based Android browsers with extension support run the same Manifest V3 
 | Platform / Browser | Target Bundle | Blocklist (`declarativeNetRequest`) | Mobile Responsive UI | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | **Chrome / Brave / Edge (Desktop)** | `dist/chrome/` | Up to 30,000 dynamic rules | Yes | Load unpacked or `.zip` |
-| **Firefox (Desktop 121+)** | `dist/firefox/` | Up to 5,000 dynamic rules | Yes | Click **Enable Site Access** once |
-| **Firefox for Android (121+)** | `dist/firefox/` | Up to 5,000 (`gecko_android`) | Yes | Mobile rule budget & touch UI |
+| **Firefox (Desktop 140+)** | `dist/firefox/` | Up to 5,000 dynamic rules | Yes | Click **Enable Site Access** once |
+| **Firefox for Android (142+)** | `dist/firefox/` | Up to 5,000 (`gecko_android`) | Yes | Mobile rule budget & touch UI |
 | **Lemur / Quetta / Edge (Android)** | `dist/chrome/` | Chromium DNR | Yes | Sideload `.zip` in Developer mode |
 | **Orion Browser (iOS)** | `dist/chrome/` or `.xpi` | WebKit DNR compatibility | Yes | Install archive in Orion settings |
 | **Safari (iOS / macOS)** | `dist/safari/` | Safari Web Extension MV3 | Yes | Convert via `xcrun safari-web-extension-converter` |

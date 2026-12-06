@@ -84,8 +84,16 @@ describe("Manifest V3 & Static Blocklist Integrity", () => {
     assert.equal(firefoxManifest.background.service_worker, undefined);
     assert.equal(firefoxManifest.browser_specific_settings?.gecko?.id, "acennn@acennn.org");
     assert.equal(
+      firefoxManifest.browser_specific_settings?.gecko?.strict_min_version,
+      "140.0"
+    );
+    assert.deepEqual(
+      firefoxManifest.browser_specific_settings?.gecko?.data_collection_permissions,
+      { required: ["none"] }
+    );
+    assert.equal(
       firefoxManifest.browser_specific_settings?.gecko_android?.strict_min_version,
-      "121.0"
+      "142.0"
     );
     assert.equal(firefoxManifest.options_ui?.page, "pages/dashboard.html");
 
