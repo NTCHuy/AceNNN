@@ -2,21 +2,29 @@
 
 All notable changes to **AceNNN** will be documented in this file.
 
+## [0.1.1] - 2026-12-06
+
+### Fixed
+- **Redirect Image Cropping & Laptop Viewport Fit (`redirect.css`):** Replaced fixed grid height with flex-contained sizing (`max-width: 100%; max-height: 100%; object-fit: contain`) so tall and wide community memes never crop vertically and the full stage fits cleanly on compact laptop viewports (`1366×650`).
+- **"Close this tab" Button (`background.js`, `redirect.js`):** Added `CLOSE_CURRENT_TAB` runtime message using `tabs.remove(sender.tab.id)` (with `tabs.getCurrent()` and `history.back()` fallbacks), fixing tabs opened via `declarativeNetRequest` redirects where `window.close()` is blocked by browsers.
+- **Noisy Community Meme Prefixes (`meme-sources.js`):** Automatically strips leading Reddit bracket tags such as `[Image]`, `[Text]`, `[OC]`, `[Meme]`, `[Photo]` from synced headlines.
+
+### Changed
+- **User-Centered UI Redesign:**
+  - Dual warm palette (**Warm Daylight** + **Warm Cinema Dusk**) across all pages with instant theme & EN/VI switching.
+  - Progressive **4-step Onboarding Wizard** with conversational If–Then builder and live preview.
+  - Fullscreen centered Meme Cinema Stage on the redirect page with slide-over modal drawers for 60s box breathing, 10-min urge surfing, and 1-tap CBT trigger check-ins.
+  - Upgraded all 8 built-in SVG memes to full-bleed `640×360` editorial scenes.
+  - Redesigned Popup momentum card and pill-tabbed Dashboard.
+- **Public Repository Readiness:** Put Chrome & Firefox installation instructions at the top of `README.md`, added `npm run package` (`.zip`/`.xpi` archives), `CONTRIBUTING.md`, `PRIVACY.md`, `SECURITY.md`, issue templates, and GitHub Actions CI & Release workflows.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added
-- **First-Class Firefox + Chromium Support:**
-  - Cross-browser WebExtension wrapper (`extension/lib/browser-api.js`) handling `browser` / `chrome`, dynamic rule limits (`5,000` on Firefox vs `30,000` on Chrome), and Firefox MV3 optional host permission prompts.
-  - Zero-dependency build script (`scripts/build.mjs`) outputting clean `dist/chrome/` and `dist/firefox/` builds (`npm run build`).
-- **Self-Sufficient Multi-Source Blocklist Engine (`extension/lib/blocklist-sources.js`):**
-  - Auto-syncs directly from **StevenBlack Porn Hosts**, **HaGeZi NSFW Domains**, and **OISD NSFW** (with automatic mirror failover).
-  - Supports Hosts (`0.0.0.0`), Adblock (`||domain^`), Wildcard (`*.domain`), and plain domain lists, plus user-added custom blocklist URLs in the Dashboard.
-  - Packs thousands of synced domains into chunked `declarativeNetRequest` `requestDomains` rules (`buildChunkedBlockRules`) while keeping stale cache intact on network errors.
-- **Self-Sufficient Multi-Source Meme Engine (`extension/lib/meme-sources.js`):**
-  - Separates memes into built-in offline SVGs, periodic SFW community feeds (`meme-api.com` wholesome/motivation/cats with strict `nsfw`/`spoiler` filtering), custom JSON pack URLs, and offline user-created custom memes (with local image resize).
-  - Redirect page automatically falls back to offline SVG memes if a remote image fails to load.
-- **Dashboard Upgrades (`dashboard.html`):** Added **Memes & Feeds** tab, **Community Blocklist Sources** manager, and 1-click **Enable Site Access** banner for Firefox.
-- **Expanded Test Suite (`tests/`):** Added unit tests for blocklist parsing/failover, meme feed safety filtering, chunked DNR rule sizing, and `dist/` manifest outputs.
+- **First-Class Firefox + Chromium Support:** Cross-browser WebExtension wrapper (`extension/lib/browser-api.js`) and zero-dependency `scripts/build.mjs` outputting `dist/chrome/` and `dist/firefox/`.
+- **Self-Sufficient Multi-Source Blocklist Engine (`extension/lib/blocklist-sources.js`):** Auto-syncs from StevenBlack, HaGeZi, and OISD (with failover mirror) plus custom URLs.
+- **Self-Sufficient Multi-Source Meme Engine (`extension/lib/meme-sources.js`):** Periodic SFW community feeds + open JSON packs + offline custom memes with SVG fallback.
+- **Dashboard Upgrades:** Added **Memes & Feeds** tab, **Community Blocklist Sources** manager, and 1-click **Enable Site Access** banner for Firefox.
 
 ## [0.0.1] - 2026-12-06
 

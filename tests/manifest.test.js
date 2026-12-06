@@ -11,10 +11,10 @@ describe("Manifest V3 & Static Blocklist Integrity", () => {
   const manifestPath = path.join(EXT_DIR, "manifest.json");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 
-  it("defines valid Manifest V3 metadata for v0.1.0", () => {
+  it("defines valid Manifest V3 metadata for v0.1.1", () => {
     assert.equal(manifest.manifest_version, 3);
     assert.equal(manifest.name, "AceNNN");
-    assert.equal(manifest.version, "0.1.0");
+    assert.equal(manifest.version, "0.1.1");
     assert.ok(manifest.permissions.includes("declarativeNetRequest"));
     assert.ok(manifest.permissions.includes("storage"));
     assert.ok(manifest.permissions.includes("alarms"));

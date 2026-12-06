@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 const ROOT = process.cwd();
 const EXT_DIR = path.join(ROOT, "extension");
 const SCRATCH_BASE =
-  "/home/huynguyen/.gemini/antigravity/brain/6cc21200-c02b-4ec4-8253-53f4b51d5b51/scratch";
+  process.env.CAPTURE_OUT_DIR || path.join(ROOT, "tmp-screenshots");
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -20,6 +20,8 @@ const MIME_TYPES = {
 
 const TARGETS = {
   "redirect": { size: "1280,820", path: "pages/redirect.html?preview=1" },
+  "redirect-laptop": { size: "1366,650", path: "pages/redirect.html?preview=1" },
+  "redirect-tall-img": { size: "1366,650", path: "pages/redirect.html?preview=1&demoTallImg=1" },
   "redirect-light": { size: "1280,820", path: "pages/redirect.html?preview=1&theme=light" },
   "redirect-mobile": { size: "760,900", path: "pages/redirect.html?preview=1" },
   "redirect-vi": { size: "1280,820", path: "pages/redirect.html?preview=1&lang=vi" },

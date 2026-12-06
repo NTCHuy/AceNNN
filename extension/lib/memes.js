@@ -10,7 +10,7 @@ export const MEMES = [
       en: "Your thumb typed that before your prefrontal cortex even loaded. Good catch—no shame, just a quick plot twist.",
       vi: "Ngón tay bạn gõ nhanh hơn cả lúc não kịp nghĩ. Bắt bài kịp rồi—không có gì phải áy náy, đổi kịch bản thôi!",
     },
-    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="bg-auto" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#0D2624"/>
@@ -55,7 +55,7 @@ export const MEMES = [
       en: "Cravings are just ocean waves: they peak in ~10 minutes and crash on their own if you don't feed them.",
       vi: "Cơn thôi thúc chỉ giống một con sóng thôi: lên đỉnh khoảng 10 phút rồi tự tan nếu mình không chạy theo nó.",
     },
-    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="bg-capy" x1="0" y1="0" x2="0" y2="360" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#1A2639"/>
@@ -98,7 +98,7 @@ export const MEMES = [
       en: "You're probably just tired, bored, or needing a 30-second reset. Stand up, stretch, and claim an easy win.",
       vi: "Khả năng cao là bạn chỉ đang hơi mệt, hơi chán, hoặc cần đổi không khí 30 giây thôi. Đứng dậy vươn vai làm 1 bước nhỏ nhé!",
     },
-    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="bg-cat" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#22192E"/>
@@ -142,7 +142,7 @@ export const MEMES = [
       en: "5 minutes from now, Future You is going to feel SO much better knowing you spent 30 seconds on your actual hobby.",
       vi: "Chỉ 5 phút nữa thôi, phiên bản tương lai của bạn sẽ cực kỳ vui vì bạn đã chọn dành 30 giây cho sở thích của chính mình.",
     },
-    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="bg-dopa" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#191B24"/>
@@ -176,7 +176,7 @@ export const MEMES = [
       en: "You don't need to be a monk today. Just do one tiny 30-second micro-action and collect +100 Resilience XP.",
       vi: "Không cần phải gồng làm thánh nhân đâu. Chỉ cần làm đúng 1 hành động tí hon trong 30 giây để nhận +100 XP bản lĩnh.",
     },
-    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="bg-quest" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#1B1F2E"/>
@@ -205,7 +205,7 @@ export const MEMES = [
       en: "Hungry, Angry, Lonely, or Tired—9 out of 10 urges are just a disguised signal asking for water, rest, or fresh air.",
       vi: "9 trên 10 cơn thôi thúc thật ra chỉ là tín hiệu ngụy trang cho việc bạn đang cần một cốc nước, nghỉ ngơi, hoặc hít thở.",
     },
-    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="bg-owl" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#14192B"/>
@@ -247,7 +247,7 @@ export const MEMES = [
       en: "Perfection is overrated. Redirecting right now—even for 30 seconds—counts as a real win in your corner.",
       vi: "Không cần hoàn hảo 100%. Chỉ riêng việc dừng lại và rẽ hướng 30 giây ngay lúc này đã là một chiến thắng thật sự rồi.",
     },
-    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="bg-sprout" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#112A22"/>
@@ -277,7 +277,7 @@ export const MEMES = [
       en: "Zero lectures, zero guilt trips. Just a friendly nudge back to the person you're proud of becoming.",
       vi: "Không giáo điều, không phán xét. Chỉ là một cú huých nhẹ nhàng đưa bạn về với phiên bản mà bạn tự hào.",
     },
-    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>
         <linearGradient id="bg-door" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="#1E1A2E"/>

@@ -291,6 +291,17 @@ extApi.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       return;
     }
 
+    if (message.type === "CLOSE_CURRENT_TAB") {
+      const tabId = _sender?.tab?.id;
+      if (tabId != null && extApi?.tabs?.remove) {
+        await extApi.tabs.remove(tabId);
+        sendResponse({ ok: true });
+        return;
+      }
+      sendResponse({ ok: false, error: "NO_SENDER_TAB" });
+      return;
+    }
+
     if (message.type === "PAUSE_PROTECTION") {
       const state = await getState();
       if (isInStrictWindow(state.settings.strictWindow, new Date())) {

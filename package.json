@@ -1,11 +1,30 @@
 {
   "name": "acennn",
-  "version": "0.1.0",
-  "description": "Free, open-source, local-first anti-shame browser extension that redirects urges into tiny positive habits.",
+  "version": "0.1.1",
+  "description": "Free, open-source, 100% local-first anti-shame browser extension for Chrome & Firefox that redirects urges into tiny positive habits.",
   "type": "module",
   "private": true,
+  "keywords": [
+    "browser-extension",
+    "manifest-v3",
+    "firefox",
+    "chrome",
+    "habit-building",
+    "privacy-first",
+    "anti-shame",
+    "content-blocker"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NTCHuy/AceNNN.git"
+  },
+  "homepage": "https://github.com/NTCHuy/AceNNN#readme",
+  "bugs": {
+    "url": "https://github.com/NTCHuy/AceNNN/issues"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "package": "node scripts/build.mjs --zip",
     "test": "node --test tests/*.test.js",
     "validate": "node --test tests/manifest.test.js"
   },

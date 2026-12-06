@@ -1,3 +1,4 @@
+import { extApi, sendRuntimeMessage } from "../lib/browser-api.js";
 import {
   getState,
   getCache,
@@ -395,7 +396,38 @@ async function init() {
   activeTheme = applyTheme(resolvePageTheme(appState, "dark"));
 
   memePool = buildMemePool(appState, appCache);
-  currentMeme = pickRandomMeme(null, Math.random, memePool);
+  if (params.get("demoTallImg") === "1") {
+    // Offline tall 1000x1200 raster data-URI used only by visual verification scripts
+    const c = document.createElement("canvas");
+    c.width = 1000;
+    c.height = 1200;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#1E2D42";
+    ctx.fillRect(0, 0, 1000, 1200);
+    ctx.strokeStyle = "#5CC995";
+    ctx.lineWidth = 18;
+    ctx.strokeRect(40, 40, 920, 1120);
+    ctx.fillStyle = "#F6F1E9";
+    ctx.font = "bold 56px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText("TOP EDGE SAFE", 500, 140);
+    ctx.fillText("It always seems", 500, 560);
+    ctx.fillText("impossible until", 500, 640);
+    ctx.fillText("it's done.", 500, 720);
+    ctx.fillStyle = "#F2B872";
+    ctx.fillText("BOTTOM EDGE SAFE", 500, 1090);
+    currentMeme = {
+      id: "demo-tall-img",
+      sourceId: "preview",
+      kind: "image",
+      tag: "r/GetMotivated",
+      headline: "It always seems impossible until it's done.",
+      punchline: "u/CommunityMember",
+      imageUrl: c.toDataURL("image/png"),
+    };
+  } else {
+    currentMeme = pickRandomMeme(null, Math.random, memePool);
+  }
 
   if (!isPreview) {
     appState = await updateState((curr) => recordRedirect(curr));
@@ -429,8 +461,26 @@ async function init() {
     launchConfetti();
   });
 
-  document.getElementById("close-tab-btn").addEventListener("click", () => {
+  document.getElementById("close-tab-btn").addEventListener("click", async () => {
+    const res = await sendRuntimeMessage({ type: "CLOSE_CURRENT_TAB" });
+    if (res?.ok) return;
+
+    try {
+      if (extApi?.tabs?.getCurrent && extApi?.tabs?.remove) {
+        const currentTab = await extApi.tabs.getCurrent();
+        if (currentTab?.id != null) {
+          await extApi.tabs.remove(currentTab.id);
+          return;
+        }
+      }
+    } catch {
+      // fall through to window.close
+    }
+
     window.close();
+    if (window.history.length > 1) {
+      window.history.back();
+    }
   });
 
   document.getElementById("open-dashboard-btn").addEventListener("click", () => {

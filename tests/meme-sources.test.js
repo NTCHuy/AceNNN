@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   DEFAULT_MEME_SOURCES,
+  cleanMemeTitle,
   isSafeImageUrl,
   parseMemeFeedPayload,
   syncAllMemeSources,
@@ -61,9 +62,10 @@ describe("parseMemeFeedPayload", () => {
     assert.equal(items[0].tag, "r/wholesomememes");
   });
 
-  it("supports open text-only JSON meme packs", () => {
+  it("supports open text-only JSON meme packs and cleans Reddit bracket tags", () => {
+    assert.equal(cleanMemeTitle("[Image] [OC] Keep going!"), "Keep going!");
     const pack = [
-      { id: "p1", headline: "Breathe and reset", punchline: "You got this", tag: "PACK" },
+      { id: "p1", headline: "[Text] Breathe and reset", punchline: "You got this", tag: "PACK" },
     ];
     const items = parseMemeFeedPayload(pack, "pack1");
     assert.equal(items.length, 1);

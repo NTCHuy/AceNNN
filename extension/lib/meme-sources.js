@@ -45,6 +45,13 @@ export function isSafeImageUrl(url, allowDataUrl = false) {
   }
 }
 
+export function cleanMemeTitle(raw) {
+  if (typeof raw !== "string") return raw;
+  return raw
+    .replace(/^(?:\[(?:image|text|oc|meme|pic|photo|quote|video|gif)\]\s*)+/i, "")
+    .trim();
+}
+
 export function parseMemeFeedPayload(payload, sourceId = "community") {
   if (!payload) return [];
 
@@ -73,10 +80,12 @@ export function parseMemeFeedPayload(payload, sourceId = "community") {
       continue;
     }
 
-    const headline = item.headline || item.title || "";
+    const rawHeadline = item.headline || item.title || "";
+    const headline =
+      typeof rawHeadline === "string" ? cleanMemeTitle(rawHeadline) : rawHeadline;
     const hasHeadline =
       typeof headline === "string"
-        ? headline.trim().length > 0
+        ? headline.length > 0
         : Boolean(headline && (headline.en || headline.vi));
 
     if (!hasImage && !hasHeadline) continue;
