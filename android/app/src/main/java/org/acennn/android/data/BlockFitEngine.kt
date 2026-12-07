@@ -1,0 +1,173 @@
+package org.acennn.android.data
+
+import kotlin.random.Random
+
+const val BLOCK_FIT_BOARD_SIZE = 5
+
+data class BlockCell(
+    val row: Int,
+    val col: Int,
+)
+
+data class PolyominoShape(
+    val id: String,
+    val cells: List<BlockCell>,
+    val colorIdx: Int,
+)
+
+data class BlockFitPiece(
+    val uid: String,
+    val shapeId: String,
+    val cells: List<BlockCell>,
+    val colorIdx: Int,
+    val placed: Boolean = false,
+)
+
+data class BlockFitPlacementResult(
+    val board: List<IntArray>,
+    val clearedRows: List<Int>,
+    val clearedCols: List<Int>,
+    val linesCleared: Int,
+    val points: Int,
+)
+
+data class BlockFitRound(
+    val board: List<IntArray>,
+    val pieces: List<BlockFitPiece>,
+    val score: Int = 0,
+    val linesCleared: Int = 0,
+)
+
+val PIECE_SHAPES: List<PolyominoShape> = listOf(
+    PolyominoShape("bar2", listOf(BlockCell(0, 0), BlockCell(0, 1)), 0),
+    PolyominoShape("i3", listOf(BlockCell(0, 0), BlockCell(0, 1), BlockCell(0, 2)), 1),
+    PolyominoShape("corner3", listOf(BlockCell(0, 0), BlockCell(1, 0), BlockCell(1, 1)), 2),
+    PolyominoShape("square4", listOf(BlockCell(0, 0), BlockCell(0, 1), BlockCell(1, 0), BlockCell(1, 1)), 3),
+    PolyominoShape("l4", listOf(BlockCell(0, 0), BlockCell(1, 0), BlockCell(2, 0), BlockCell(2, 1)), 1),
+    PolyominoShape("t4", listOf(BlockCell(0, 0), BlockCell(0, 1), BlockCell(0, 2), BlockCell(1, 1)), 2),
+    PolyominoShape("s4", listOf(BlockCell(0, 1), BlockCell(0, 2), BlockCell(1, 0), BlockCell(1, 1)), 0),
+)
+
+fun normalizeCells(cells: List<BlockCell>): List<BlockCell> {
+    val minR = cells.minOf { it.row }
+    val minC = cells.minOf { it.col }
+    return cells
+        .map { BlockCell(it.row - minR, it.col - minC) }
+        .sortedWith(compareBy<BlockCell> { it.row }.thenBy { it.col })
+}
+
+fun rotateCells(cells: List<BlockCell>): List<BlockCell> {
+    val rotated = cells.map { BlockCell(it.col, -it.row) }
+    return normalizeCells(rotated)
+}
+
+fun createEmptyBoard(): List<IntArray> {
+    return List(BLOCK_FIT_BOARD_SIZE) { IntArray(BLOCK_FIT_BOARD_SIZE) { -1 } }
+}
+
+fun cloneBoard(board: List<IntArray>): List<IntArray> {
+    return board.map { it.copyOf() }
+}
+
+fun canPlacePiece(
+    board: List<IntArray>,
+    cells: List<BlockCell>,
+    originRow: Int,
+    originCol: Int,
+): Boolean {
+    if (cells.isEmpty()) return false
+    for (cell in cells) {
+        val r = originRow + cell.row
+        val c = originCol + cell.col
+        if (r !in 0 until BLOCK_FIT_BOARD_SIZE || c !in 0 until BLOCK_FIT_BOARD_SIZE) {
+            return false
+        }
+        if (board[r][c] != -1) return false
+    }
+    return true
+}
+
+fun placePiece(
+    board: List<IntArray>,
+    cells: List<BlockCell>,
+    originRow: Int,
+    originCol: Int,
+    colorIdx: Int = 0,
+): BlockFitPlacementResult? {
+    if (!canPlacePiece(board, cells, originRow, originCol)) return null
+    val next = cloneBoard(board)
+    for (cell in cells) {
+        next[originRow + cell.row][originCol + cell.col] = colorIdx
+    }
+
+    val clearedRows = mutableListOf<Int>()
+    val clearedCols = mutableListOf<Int>()
+
+    for (r in 0 until BLOCK_FIT_BOARD_SIZE) {
+        if (next[r].all { it != -1 }) clearedRows.add(r)
+    }
+    for (c in 0 until BLOCK_FIT_BOARD_SIZE) {
+        if ((0 until BLOCK_FIT_BOARD_SIZE).all { r -> next[r][c] != -1 }) clearedCols.add(c)
+    }
+
+    for (r in clearedRows) {
+        for (c in 0 until BLOCK_FIT_BOARD_SIZE) next[r][c] = -1
+    }
+    for (c in clearedCols) {
+        for (r in 0 until BLOCK_FIT_BOARD_SIZE) next[r][c] = -1
+    }
+
+    val linesCleared = clearedRows.size + clearedCols.size
+    val points = cells.size * 10 + linesCleared * 50
+    return BlockFitPlacementResult(next, clearedRows, clearedCols, linesCleared, points)
+}
+
+fun hasAnyValidPlacement(board: List<IntArray>, cells: List<BlockCell>): Boolean {
+    var variant = normalizeCells(cells)
+    repeat(4) {
+        for (r in 0 until BLOCK_FIT_BOARD_SIZE) {
+            for (c in 0 until BLOCK_FIT_BOARD_SIZE) {
+                if (canPlacePiece(board, variant, r, c)) return true
+            }
+        }
+        variant = rotateCells(variant)
+    }
+    return false
+}
+
+fun createBlockFitRound(random: Random = Random.Default): BlockFitRound {
+    val shuffled = PIECE_SHAPES.shuffled(random)
+    val pieces = shuffled.take(3).mapIndexed { idx, shape ->
+        BlockFitPiece(
+            uid = "piece_${idx}_${shape.id}",
+            shapeId = shape.id,
+            cells = normalizeCells(shape.cells),
+            colorIdx = shape.colorIdx,
+            placed = false,
+        )
+    }
+
+    val board = createEmptyBoard()
+    val candidates = mutableListOf<BlockCell>()
+    for (r in 0 until BLOCK_FIT_BOARD_SIZE) {
+        for (c in 0 until BLOCK_FIT_BOARD_SIZE) {
+            if (r == 0 || r == BLOCK_FIT_BOARD_SIZE - 1 || c == 0 || c == BLOCK_FIT_BOARD_SIZE - 1) {
+                candidates.add(BlockCell(r, c))
+            }
+        }
+    }
+    candidates.shuffle(random)
+    val seedTarget = 4 + random.nextInt(3)
+    var placedSeeds = 0
+    for (cell in candidates) {
+        if (placedSeeds >= seedTarget) break
+        board[cell.row][cell.col] = placedSeeds % 4
+        val placeable = pieces.count { hasAnyValidPlacement(board, it.cells) }
+        if (placeable < 3) {
+            board[cell.row][cell.col] = -1
+        } else {
+            placedSeeds += 1
+        }
+    }
+    return BlockFitRound(board = board, pieces = pieces)
+}

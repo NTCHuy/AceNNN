@@ -100,6 +100,20 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
   });
 
   it("ensures all Kotlin sources & test files exist cleanly with zero personal paths", () => {
+    const requiredKotlin = [
+      "src/main/java/org/acennn/android/data/Gamification.kt",
+      "src/main/java/org/acennn/android/data/BlockFitEngine.kt",
+      "src/main/java/org/acennn/android/panic/RescueAudioCue.kt",
+      "src/main/java/org/acennn/android/ui/components/CuteAnimalArt.kt",
+      "src/main/java/org/acennn/android/ui/components/LivingSanctuaryArt.kt",
+      "src/main/java/org/acennn/android/ui/components/MiniBlockFitBoard.kt",
+      "src/test/java/org/acennn/android/data/GamificationTest.kt",
+      "src/test/java/org/acennn/android/data/BlockFitEngineTest.kt",
+    ];
+    for (const rel of requiredKotlin) {
+      assert.ok(fs.existsSync(path.join(APP_DIR, rel)), `Missing Kotlin file: ${rel}`);
+    }
+
     const ktFiles = [];
     const walk = (dir) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -156,6 +170,15 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
         activeDays: ["2026-12-07"],
       },
       events: [],
+      gamification: {
+        xp: 185,
+        completedRescues: 2,
+        blockFitClears: 1,
+        blockFitBestScore: 140,
+        unlockedRewards: ["palette_sage_forest", "animal_shiba"],
+        activePalette: "sage_forest",
+        soundEnabled: false,
+      },
       androidSettings: {
         triggerMode: "VOLUME_COMBO",
         stealthIconEnabled: true,
@@ -167,5 +190,7 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
     assert.equal(res.data.language, "vi");
     assert.equal(res.data.hobbies[0].linkedAppPackage, "com.duolingo");
     assert.equal(res.data.stats.totalRedirects, 4);
+    assert.equal(res.data.gamification.xp, 185);
+    assert.ok(res.data.gamification.unlockedRewards.includes("animal_shiba"));
   });
 });

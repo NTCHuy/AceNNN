@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AceNNN — Take a Breath &amp; Redirect</title>
+  <title>AceNNN — Calm Reset</title>
   <link rel="stylesheet" href="../styles/tokens.css" />
   <link rel="stylesheet" href="redirect.css" />
 </head>
@@ -11,124 +11,187 @@
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
   <div class="cinema-shell">
-    <!-- Minimal Top Bar -->
+    <!-- Compact Scientific Top HUD -->
     <header class="cinema-top">
       <div class="top-left">
         <div class="brand-mark">
           <img src="../icons/icon48.png" alt="AceNNN" />
           <span>AceNNN</span>
         </div>
+        <span class="pill xp-hud-pill" id="xp-hud-pill">Lv.1 · 0 XP</span>
         <span id="preview-chip" class="preview-chip hidden"></span>
       </div>
 
       <div class="top-right">
+        <button type="button" class="btn btn-ghost btn-icon" id="sound-toggle-btn" title="Toggle calm sound cues">🔇</button>
         <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle-btn" aria-label="Toggle theme">☀️</button>
         <div class="lang-toggle" role="group" aria-label="Language">
           <button type="button" data-lang="en">EN</button>
           <button type="button" data-lang="vi">VI</button>
         </div>
         <button type="button" class="btn btn-ghost btn-icon" id="open-dashboard-btn"></button>
+        <button type="button" class="btn btn-ghost btn-icon corner-close" id="corner-close-btn">✕</button>
       </div>
     </header>
 
-    <!-- Dead-Center Near-Fullscreen Meme Stage -->
+    <!-- 4-Step Calm Wave Progress Strip -->
+    <nav class="wave-progress-strip" id="wave-progress-strip" aria-label="Rescue Progress"></nav>
+
+    <!-- Live Entry / Milestone Pill -->
+    <div class="wave-toast-bar">
+      <span class="wave-toast hidden" id="wave-toast"></span>
+    </div>
+
+    <!-- Single-Focus Rescue Stage -->
     <main class="cinema-stage">
-      <section class="meme-hero" aria-live="polite">
-        <div class="meme-frame">
-          <div class="meme-frame-bar">
-            <span class="pill meme-pill" id="meme-tag"></span>
-            <button type="button" class="btn btn-secondary btn-icon shuffle-pill" id="shuffle-meme-btn"></button>
+      <!-- STEP 1: Meme + Auto-Starting 2x Physiological Sigh (18s, 0 clicks) -->
+      <section class="step-view" id="step-1-view">
+        <div class="meme-hero" aria-live="polite">
+          <div class="meme-frame">
+            <div class="meme-frame-bar">
+              <span class="pill meme-pill" id="meme-tag"></span>
+              <button type="button" class="btn btn-secondary btn-icon shuffle-pill" id="shuffle-meme-btn"></button>
+            </div>
+            <div class="meme-visual" id="meme-svg"></div>
           </div>
-          <div class="meme-visual" id="meme-svg"></div>
+
+          <div class="meme-message">
+            <h1 class="meme-headline" id="meme-headline"></h1>
+            <p class="meme-punchline" id="meme-punchline"></p>
+          </div>
         </div>
 
-        <div class="meme-message">
-          <h1 class="meme-headline" id="meme-headline"></h1>
-          <p class="meme-punchline" id="meme-punchline"></p>
+        <div class="sigh-card">
+          <div class="sigh-visual-wrap">
+            <div class="sigh-halo" id="sigh-halo">
+              <div class="sigh-core" id="sigh-timer-text">18s</div>
+            </div>
+          </div>
+          <div class="sigh-copy">
+            <div class="sigh-kicker" id="sigh-title"></div>
+            <div class="sigh-cue" id="sigh-cue"></div>
+            <div class="sigh-meta" id="sigh-meta"></div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-icon skip-quiet hidden" id="skip-step-1-btn"></button>
         </div>
       </section>
 
-      <!-- Focused 30s Micro-Action + Primary CTA -->
-      <section class="action-focus" id="action-focus">
-        <div class="action-pill-card">
-          <div class="action-hobby-left">
-            <div class="hobby-badge" id="hobby-emoji">💧</div>
-            <div class="action-copy">
-              <div class="action-kicker-row">
-                <span class="action-kicker" id="action-kicker"></span>
-                <span class="hobby-name-inline" id="hobby-name"></span>
-              </div>
-              <div class="hobby-micro" id="hobby-micro"></div>
+      <!-- STEP 2: Visuospatial Brain-Reset (Mini Block-Fit 5x5) -->
+      <section class="step-view hidden" id="step-2-view">
+        <div class="step-card blockfit-card">
+          <div class="step-card-head">
+            <div>
+              <span class="pill" id="blockfit-timer-pill">3 left · 20s</span>
+              <h2 class="step-heading" id="blockfit-title"></h2>
+              <p class="step-sub" id="blockfit-subtitle"></p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon skip-quiet" id="skip-step-2-btn"></button>
+          </div>
+
+          <div class="blockfit-timer-track">
+            <div class="blockfit-timer-fill" id="blockfit-timer-fill"></div>
+          </div>
+
+          <div class="blockfit-grid" id="blockfit-grid"></div>
+
+          <div class="blockfit-controls">
+            <div class="blockfit-tray" id="blockfit-tray"></div>
+            <button type="button" class="btn btn-secondary" id="blockfit-rotate-btn"></button>
+          </div>
+
+          <div class="blockfit-score-bar" id="blockfit-score-bar"></div>
+        </div>
+      </section>
+
+      <!-- STEP 3: 1-Tap Affect Labeling -->
+      <section class="step-view hidden" id="step-3-view">
+        <div class="step-card affect-card">
+          <div class="step-card-head">
+            <div>
+              <h2 class="step-heading" id="affect-title"></h2>
+              <p class="step-sub" id="affect-subtitle"></p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon skip-quiet" id="skip-step-3-btn"></button>
+          </div>
+
+          <div class="affect-grid" id="affect-grid"></div>
+        </div>
+      </section>
+
+      <!-- STEP 4: Implementation Intention Micro-Action + Reward Claim -->
+      <section class="step-view hidden" id="step-4-view">
+        <div class="step-card action-step-card">
+          <div class="step-card-head">
+            <div>
+              <span class="pill" id="action-kicker"></span>
+              <h2 class="step-heading" id="action-title"></h2>
+              <p class="step-sub" id="action-subtitle"></p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-icon" id="switch-hobby-btn"></button>
+          </div>
+
+          <div class="action-hero-box">
+            <div class="hobby-badge-lg" id="hobby-emoji">💧</div>
+            <div>
+              <div class="hobby-name-lg" id="hobby-name"></div>
+              <div class="hobby-micro-lg" id="hobby-micro"></div>
               <div class="if-then-hint hidden" id="if-then-box"></div>
             </div>
           </div>
 
-          <div class="action-cta-wrap">
-            <button type="button" class="btn btn-primary btn-hero" id="complete-btn"></button>
-          </div>
-        </div>
-
-        <div class="celebrate-banner hidden" id="celebrate-box">
-          <span class="celebrate-check">🎉</span>
-          <div>
-            <div class="celebrate-title" id="celebrate-title"></div>
-            <div class="celebrate-sub" id="celebrate-sub"></div>
-          </div>
+          <button type="button" class="btn btn-primary btn-hero btn-full" id="claim-reward-btn"></button>
         </div>
       </section>
 
-      <!-- Calm Bottom Utility Dock -->
-      <nav class="utility-dock" aria-label="Calm tools">
-        <button type="button" class="dock-btn" id="switch-hobby-btn"></button>
-        <button type="button" class="dock-btn" id="open-breath-btn"></button>
-        <button type="button" class="dock-btn" id="open-surf-btn"></button>
-        <button type="button" class="dock-btn" id="open-trigger-btn"></button>
-        <button type="button" class="dock-btn dock-close" id="close-tab-btn"></button>
-      </nav>
+      <!-- STEP 5: Victory Screen, Living Sanctuary & Mystery Drop Card -->
+      <section class="step-view hidden" id="step-5-view">
+        <div class="step-card victory-card">
+          <div class="victory-header">
+            <span class="pill victory-pill" id="victory-rank-pill">100% CALM WAVE</span>
+            <h2 class="step-heading" id="victory-headline"></h2>
+            <p class="step-sub" id="victory-sub"></p>
+          </div>
+
+          <div class="victory-split">
+            <!-- Mystery Drop Card Flip -->
+            <div class="mystery-drop-card" id="mystery-drop-card" tabindex="0" role="button">
+              <div class="mystery-label" id="mystery-drop-title"></div>
+              <div class="mystery-art" id="mystery-drop-art"></div>
+              <div class="mystery-name" id="mystery-drop-name"></div>
+              <div class="mystery-desc" id="mystery-drop-desc"></div>
+              <div class="mystery-kind" id="mystery-drop-kind"></div>
+            </div>
+
+            <!-- Compact Living Sanctuary Preview + XP Bar -->
+            <div class="victory-sanctuary-box">
+              <div class="sanctuary-mini-frame" id="victory-sanctuary-art"></div>
+              <div class="sanctuary-caption" id="victory-sanctuary-stage"></div>
+              <div class="xp-progress-track">
+                <div class="xp-progress-fill" id="victory-xp-fill"></div>
+              </div>
+              <div class="xp-progress-label" id="victory-xp-label"></div>
+            </div>
+          </div>
+
+          <!-- Optional 10-Min Deep Surf Escape Valve -->
+          <div class="deep-surf-box hidden" id="deep-surf-box">
+            <div class="cooldown-clock" id="cooldown-clock">10:00</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="cooldown-fill"></div>
+            </div>
+            <div class="deep-surf-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="cooldown-toggle-btn"></button>
+              <button type="button" class="btn btn-primary btn-sm" id="claim-deep-surf-btn"></button>
+            </div>
+          </div>
+
+          <div class="victory-actions">
+            <button type="button" class="btn btn-secondary" id="toggle-deep-surf-btn"></button>
+            <button type="button" class="btn btn-primary btn-hero" id="close-tab-btn"></button>
+          </div>
+        </div>
+      </section>
     </main>
-  </div>
-
-  <!-- Calm Modal Drawer: Urge Surf & 60s Breathing -->
-  <div class="modal-backdrop hidden" id="surf-modal" role="dialog" aria-modal="true" aria-labelledby="surf-title">
-    <div class="modal-sheet">
-      <div class="sheet-header">
-        <h2 class="sheet-title" id="surf-title"></h2>
-        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="surf-modal" aria-label="Close">✕</button>
-      </div>
-      <p class="sheet-desc" id="surf-desc"></p>
-
-      <div class="breathing-panel" id="breathing-panel">
-        <div class="breath-ring" id="breath-ring">
-          <div class="breath-core"><span id="breath-time">60s</span></div>
-        </div>
-        <div class="breath-cue" id="breath-cue">4s · 4s · 4s · 4s</div>
-        <button type="button" class="btn btn-primary btn-full" id="breath-toggle-btn"></button>
-      </div>
-
-      <div class="cooldown-panel hidden" id="cooldown-panel">
-        <div class="cooldown-clock" id="cooldown-clock">10:00</div>
-        <div class="progress-track">
-          <div class="progress-fill" id="cooldown-fill"></div>
-        </div>
-        <div class="subtle-status" id="cooldown-status"></div>
-        <button type="button" class="btn btn-primary btn-full" id="cooldown-toggle-btn"></button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Calm Modal Drawer: 1-Tap CBT Trigger Check-in -->
-  <div class="modal-backdrop hidden" id="trigger-modal" role="dialog" aria-modal="true" aria-labelledby="trigger-prompt">
-    <div class="modal-sheet">
-      <div class="sheet-header">
-        <h2 class="sheet-title" id="trigger-prompt"></h2>
-        <button type="button" class="btn btn-ghost btn-icon" data-close-modal="trigger-modal" aria-label="Close">✕</button>
-      </div>
-      <div class="trigger-chips" id="trigger-chips"></div>
-      <div class="subtle-status" id="trigger-status"></div>
-      <div class="sheet-footer">
-        <button type="button" class="btn btn-secondary btn-icon" data-close-modal="trigger-modal" id="trigger-done-btn"></button>
-      </div>
-    </div>
   </div>
 
   <script type="module" src="redirect.js"></script>

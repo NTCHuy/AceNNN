@@ -148,6 +148,22 @@ fun buildMemePool(state: AceState, cache: MemeCacheState): List<RescueMeme> {
         }
     }
 
+    val unlockedSet = state.gamification.unlockedRewards.toSet()
+    for (spec in RARE_SECRET_MEME_SPECS + CUTE_ANIMAL_SPECS) {
+        if (spec.id in unlockedSet) {
+            pool.add(
+                RescueMeme(
+                    id = spec.id,
+                    sourceId = "unlocked_reward",
+                    kind = MemeSourceKind.BUILTIN_ART,
+                    tag = spec.tag.get(lang),
+                    headline = spec.headline.get(lang),
+                    punchline = spec.punchline.get(lang),
+                ),
+            )
+        }
+    }
+
     for (custom in state.customMemes) {
         if (custom.headline.isBlank()) continue
         val hasImage = !custom.localImagePath.isNullOrBlank() || !custom.imageDataUrl.isNullOrBlank()

@@ -138,6 +138,7 @@ data class AceState(
     val settings: AceSettings = AceSettings(),
     val customMemes: List<CustomMeme> = emptyList(),
     val stats: AceStats = AceStats(),
+    val gamification: GamificationState = GamificationState(),
     val events: List<AceEvent> = emptyList(),
     val androidSettings: AndroidSettings = AndroidSettings(),
 )
@@ -284,6 +285,9 @@ fun createDefaultState(lang: String = "en"): AceState {
         ),
         androidSettings = AndroidSettings(
             onlineMemesEnabled = false,
+        ),
+        gamification = GamificationState(
+            dailyQuests = DailyQuestsState(dateKey = toDateKey()),
         ),
     )
 }
@@ -517,6 +521,7 @@ fun validateAndParseImportJson(rawJson: String): ImportValidationResult {
             theme = validTheme,
             hobbies = if (parsed.hobbies.isNotEmpty()) parsed.hobbies else defaults.hobbies,
             events = parsed.events.takeLast(MAX_EVENTS),
+            gamification = normalizeGamification(parsed.gamification, toDateKey()),
             settings = parsed.settings.copy(
                 memeSync = parsed.settings.memeSync.copy(
                     sources = mergedSources,

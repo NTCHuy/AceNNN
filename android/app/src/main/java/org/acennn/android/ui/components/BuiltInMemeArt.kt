@@ -29,6 +29,10 @@ fun BuiltInMemeArt(
     memeId: String,
     modifier: Modifier = Modifier,
 ) {
+    if (memeId.startsWith("animal_") || memeId.startsWith("rare_meme_")) {
+        CuteRewardArt(rewardId = memeId, modifier = modifier)
+        return
+    }
     Canvas(
         modifier = modifier
             .aspectRatio(16f / 9f)

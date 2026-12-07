@@ -553,6 +553,157 @@
   color: #fda4af;
 }
 
+.sanctuary-hero-card {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 18px;
+  margin-bottom: 18px;
+  align-items: center;
+}
+
+.sanctuary-hero-visual {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface-2);
+}
+
+.sanctuary-hero-visual img {
+  width: 100%;
+  display: block;
+}
+
+.sanctuary-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.xp-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-surface-2);
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+
+.xp-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--spark));
+  transition: width 0.35s ease;
+}
+
+.xp-bar-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.quests-box {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.quests-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.quests-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.84rem;
+}
+
+.quest-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.quest-row.done {
+  color: var(--accent-bright);
+  font-weight: 700;
+}
+
+.vault-card {
+  margin-top: 18px;
+}
+
+.vault-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vault-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.vault-item {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vault-item.unlocked {
+  border-color: var(--border-accent);
+}
+
+.vault-item.locked {
+  opacity: 0.56;
+}
+
+.vault-item-art {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+.vault-item-art img {
+  width: 100%;
+  display: block;
+}
+
+.vault-item-emoji {
+  font-size: 1.7rem;
+}
+
+.vault-item-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.vault-item-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 760px) {
+  .sanctuary-hero-card {
+    grid-template-columns: 1fr;
+  }
+}
+
 .custom-meme-form {
   display: flex;
   flex-direction: column;

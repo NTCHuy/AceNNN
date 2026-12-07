@@ -61,6 +61,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -77,15 +78,24 @@ import org.acennn.android.data.Hobby
 import org.acennn.android.data.MemeCacheState
 import org.acennn.android.data.MemeSourceConfig
 import org.acennn.android.data.PanicTriggerMode
+import org.acennn.android.data.REWARD_CATALOG
+import org.acennn.android.data.RewardKind
 import org.acennn.android.data.TRIGGER_TAGS
 import org.acennn.android.data.computeResilienceSummary
 import org.acennn.android.data.encodeStateForExport
+import org.acennn.android.data.getRankForXp
+import org.acennn.android.data.getSanctuaryStage
+import org.acennn.android.data.normalizeGamification
+import org.acennn.android.data.refreshDailyQuests
+import org.acennn.android.data.toDateKey
 import org.acennn.android.data.validateAndParseImportJson
 import org.acennn.android.panic.PanicCoordinator
 import org.acennn.android.panic.PanicTestBus
 import org.acennn.android.service.PanicAccessibilityService
 import org.acennn.android.stealth.StealthIconManager
+import org.acennn.android.ui.components.CuteRewardArt
 import org.acennn.android.ui.components.HobbyAppPickerDialog
+import org.acennn.android.ui.components.LivingSanctuaryArt
 import org.acennn.android.ui.i18n.AceStrings
 import org.acennn.android.ui.onboarding.openAccessibilitySettings
 import org.acennn.android.ui.onboarding.openAppInfoSettings
@@ -213,7 +223,7 @@ fun DashboardScreen(
             }
 
             when (selectedTab) {
-                0 -> OverviewTab(state = state, strings = strings)
+                0 -> OverviewTab(state = state, strings = strings, onUpdateState = onUpdateState)
                 1 -> HobbiesTab(state = state, strings = strings, onUpdateState = onUpdateState)
                 2 -> MemesTab(
                     state = state,
@@ -240,6 +250,7 @@ fun DashboardScreen(
 private fun OverviewTab(
     state: AceState,
     strings: AceStrings,
+    onUpdateState: ((AceState) -> AceState) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -261,6 +272,66 @@ private fun OverviewTab(
     }
 
     val summary = remember(state) { computeResilienceSummary(state) }
+    val gami = remember(state.gamification) { normalizeGamification(state.gamification, toDateKey()) }
+    val rank = remember(gami.xp) { getRankForXp(gami.xp) }
+    val stage = remember(gami.xp) { getSanctuaryStage(gami.xp) }
+    val quests = remember(gami.dailyQuests) { refreshDailyQuests(gami.dailyQuests, toDateKey()) }
+    val owned = remember(gami.unlockedRewards) { gami.unlockedRewards.toSet() }
+
+    // Living Sanctuary + Rank + Daily Quests Hero Card
+    Card(shape = RoundedCornerShape(22.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LivingSanctuaryArt(stage = stage.stage, paletteId = gami.activePalette)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Lv.${rank.level} ${rank.name.get(state.language)} · ${gami.xp} XP",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = strings.sanctuaryStageTemplate
+                        .replace("{stage}", (stage.stage + 1).toString())
+                        .replace("{total}", stage.totalStages.toString())
+                        .replace("{name}", stage.name.get(state.language)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = "${strings.sanctuaryTitle} — ${strings.sanctuaryNeverWilts}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LinearProgressIndicator(
+                progress = { rank.progressFraction },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(999.dp)),
+            )
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = if (quests.claimedBonus) strings.questsAllDoneBadge else strings.dailyQuestsTitle,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text("${if (quests.caughtWave) "✅" else "○"} ${strings.questCatchWave}", style = MaterialTheme.typography.bodySmall)
+                    Text("${if (quests.clearedBlocks) "✅" else "○"} ${strings.questClearBlocks}", style = MaterialTheme.typography.bodySmall)
+                    Text("${if (quests.completedRescue) "✅" else "○"} ${strings.questCompleteRescue}", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
 
     Card(
         colors = CardDefaults.cardColors(
@@ -350,6 +421,67 @@ private fun OverviewTab(
                             Text("${count}x", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         }
                     }
+            }
+        }
+    }
+
+    // Sanctuary Vault: Cute Animals, Badges, Rare Memes & Palettes
+    Card(shape = RoundedCornerShape(20.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(strings.vaultTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                text = strings.vaultSubtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            REWARD_CATALOG.forEach { item ->
+                val unlocked = item.id in owned
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (unlocked) 1f else 0.45f),
+                    border = BorderStroke(
+                        1.dp,
+                        if (unlocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outline,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (unlocked && (item.kind == RewardKind.ANIMAL || item.kind == RewardKind.RARE_MEME)) {
+                            CuteRewardArt(rewardId = item.id, modifier = Modifier.fillMaxWidth())
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (unlocked) "${item.emoji} ${item.title.get(state.language)}" else "🔒 ???",
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                Text(
+                                    text = if (unlocked) item.subtitle.get(state.language) else strings.paletteLocked,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (item.kind == RewardKind.PALETTE && unlocked && item.paletteId != null) {
+                                val equipped = gami.activePalette == item.paletteId
+                                FilledTonalButton(
+                                    onClick = {
+                                        onUpdateState { curr ->
+                                            curr.copy(gamification = curr.gamification.copy(activePalette = item.paletteId))
+                                        }
+                                    },
+                                    enabled = !equipped,
+                                ) {
+                                    Text(if (equipped) strings.paletteEquipped else strings.paletteEquipBtn)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

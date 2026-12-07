@@ -46,6 +46,28 @@
 
     <!-- OVERVIEW TAB -->
     <section class="tab-panel" id="panel-overview">
+      <!-- Living Sanctuary & Daily Quests Hero -->
+      <article class="card sanctuary-hero-card">
+        <div class="sanctuary-hero-visual" id="dash-sanctuary-art"></div>
+        <div class="sanctuary-hero-info">
+          <div class="sanctuary-head-row">
+            <span class="pill" id="dash-rank-pill">Lv.1 Ember · 0 XP</span>
+            <span class="muted-inline" id="dash-stage-label"></span>
+          </div>
+          <h2 class="section-title" id="dash-sanctuary-title"></h2>
+          <p class="muted" id="dash-sanctuary-sub"></p>
+          <div class="xp-bar-track">
+            <div class="xp-bar-fill" id="dash-xp-fill"></div>
+          </div>
+          <div class="xp-bar-meta" id="dash-xp-meta"></div>
+
+          <div class="quests-box">
+            <div class="quests-title" id="dash-quests-title"></div>
+            <div id="dash-quests-list" class="quests-list"></div>
+          </div>
+        </div>
+      </article>
+
       <div class="metrics-grid">
         <div class="card metric-card">
           <div class="metric-icon-badge">🎯</div>
@@ -90,6 +112,18 @@
           <div id="tod-chart" class="bar-list"></div>
         </article>
       </div>
+
+      <!-- Sanctuary Vault: Cute Animals, Badges, Rare Memes & Palettes -->
+      <article class="card vault-card">
+        <div class="vault-header">
+          <div>
+            <h2 class="section-title" id="dash-vault-title"></h2>
+            <p class="muted" id="dash-vault-sub"></p>
+          </div>
+          <span class="pill" id="dash-vault-count"></span>
+        </div>
+        <div id="dash-vault-grid" class="vault-grid"></div>
+      </article>
     </section>
 
     <!-- HOBBIES TAB -->

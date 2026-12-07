@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,12 +24,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -46,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,10 +62,21 @@ import kotlinx.coroutines.delay
 import org.acennn.android.data.AceState
 import org.acennn.android.data.Hobby
 import org.acennn.android.data.MemeCacheState
+import org.acennn.android.data.MysteryDropResult
+import org.acennn.android.data.RewardKind
 import org.acennn.android.data.TRIGGER_TAGS
+import org.acennn.android.data.XpRules
 import org.acennn.android.data.buildMemePool
+import org.acennn.android.data.getRankForXp
+import org.acennn.android.data.getSanctuaryStage
+import org.acennn.android.data.hourOf
+import org.acennn.android.data.isLateNightHour
 import org.acennn.android.data.pickRandomMeme
+import org.acennn.android.panic.RescueAudioCue
 import org.acennn.android.ui.components.BuiltInMemeArt
+import org.acennn.android.ui.components.CuteRewardArt
+import org.acennn.android.ui.components.LivingSanctuaryArt
+import org.acennn.android.ui.components.MiniBlockFitBoard
 import org.acennn.android.ui.i18n.AceStrings
 import java.io.File
 
@@ -69,14 +86,21 @@ fun PanicRescueScreen(
     state: AceState,
     cache: MemeCacheState,
     strings: AceStrings,
-    onActionDone: (hobbyId: String?) -> Unit,
-    onUrgeSurfed: () -> Unit,
+    onStepXpAwarded: (amount: Int, questFlag: String?, blockFitScore: Int, blockFitCleared: Boolean) -> Unit,
     onTriggerLogged: (triggerKey: String) -> Unit,
+    onCompleteRescue: (hobbyId: String?, onDropReady: (MysteryDropResult?) -> Unit) -> Unit,
+    onUrgeSurfed: () -> Unit,
+    onToggleSound: (Boolean) -> Unit,
     onOpenLinkedApp: (packageName: String) -> Unit,
     onCloseToHome: () -> Unit,
 ) {
+    val context = LocalContext.current
     val memePool = remember(state, cache) { buildMemePool(state, cache) }
     var currentMeme by remember(memePool) { mutableStateOf(pickRandomMeme(memePool)) }
+
+    var currentStep by remember { mutableIntStateOf(1) } // 1: Sigh, 2: Block-Fit, 3: Affect, 4: Action, 5: Victory
+    var dropResult by remember { mutableStateOf<MysteryDropResult?>(null) }
+    var mysteryRevealed by remember { mutableStateOf(false) }
 
     val hobbies = state.hobbies
     val defaultHobbyIndex = remember(hobbies, state.ifThenPlan.hobbyId) {
@@ -96,17 +120,19 @@ fun PanicRescueScreen(
         }
     }
 
-    var toastMessage by remember { mutableStateOf<String?>(null) }
+    val isClutch = remember { isLateNightHour(hourOf()) }
+    var toastMessage by remember { mutableStateOf<String?>(if (isClutch) strings.lateNightClutchToast else strings.waveCaughtToast) }
     LaunchedEffect(toastMessage) {
         if (toastMessage != null) {
-            delay(2800L)
+            delay(3200L)
             toastMessage = null
         }
     }
 
-    var showBreatheDialog by remember { mutableStateOf(false) }
-    var showSurfDialog by remember { mutableStateOf(false) }
-    var showTriggerDialog by remember { mutableStateOf(false) }
+    val rank = remember(state.gamification.xp) { getRankForXp(state.gamification.xp) }
+    val stage = remember(state.gamification.xp) { getSanctuaryStage(state.gamification.xp) }
+    val soundEnabled = state.gamification.soundEnabled
+    val hapticEnabled = state.androidSettings.hapticOnPanic
 
     BackHandler {
         if (holdSecondsLeft == 0) {
@@ -126,7 +152,7 @@ fun PanicRescueScreen(
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Top bar: source badge + Another meme shuffle button
+            // Compact HUD: Rank/XP + Sound Toggle + Quiet Close
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -138,195 +164,90 @@ fun PanicRescueScreen(
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                 ) {
                     Text(
-                        text = currentMeme.tag,
+                        text = "Lv.${rank.level} ${rank.name.get(state.language)} · ${state.gamification.xp} XP",
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
-                FilledTonalButton(
-                    onClick = { currentMeme = pickRandomMeme(memePool, excludeId = currentMeme.id) },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.height(34.dp),
-                ) {
-                    Text("🎲 ${strings.anotherMeme}", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(
+                        onClick = {
+                            val next = !soundEnabled
+                            onToggleSound(next)
+                            if (next) RescueAudioCue.playTapChime(true)
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.height(34.dp),
+                    ) {
+                        Text(if (soundEnabled) "🔊" else "🔇", fontSize = 14.sp)
+                    }
+
+                    Button(
+                        onClick = onCloseToHome,
+                        enabled = holdSecondsLeft == 0,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.height(34.dp),
+                    ) {
+                        val label = if (holdSecondsLeft > 0) {
+                            "⏳ ${holdSecondsLeft}${strings.gentleHoldSuffix}"
+                        } else {
+                            "✕"
+                        }
+                        Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 
             Spacer(Modifier.height(8.dp))
 
-            // Center Cinema Stage (Zero image cropping)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(22.dp))
-                    .padding(10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                val localFile = currentMeme.localImagePath?.let { File(it) }?.takeIf { it.exists() }
-                when {
-                    localFile != null -> {
-                        AsyncImage(
-                            model = localFile,
-                            contentDescription = currentMeme.headline,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    !currentMeme.imageUrl.isNullOrBlank() -> {
-                        AsyncImage(
-                            model = currentMeme.imageUrl,
-                            contentDescription = currentMeme.headline,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    !currentMeme.imageDataUrl.isNullOrBlank() -> {
-                        AsyncImage(
-                            model = currentMeme.imageDataUrl,
-                            contentDescription = currentMeme.headline,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                    else -> {
-                        BuiltInMemeArt(
-                            memeId = currentMeme.id,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 320.dp),
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            // Headline & Punchline
-            Text(
-                text = currentMeme.headline,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (currentMeme.punchline.isNotBlank()) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = currentMeme.punchline,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            // Micro-Action Thumb Card
-            Surface(
+            // 4-Step Calm Wave Progress Strip
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
+                val steps = listOf(
+                    1 to "🌬️ ${strings.step1Label}",
+                    2 to "🧩 ${strings.step2Label}",
+                    3 to "💭 ${strings.step3Label}",
+                    4 to "⚡ ${strings.step4Label}",
+                )
+                steps.forEach { (num, title) ->
+                    val done = currentStep > num
+                    val active = currentStep == num
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(999.dp),
+                        color = when {
+                            done -> MaterialTheme.colorScheme.primary
+                            active -> MaterialTheme.colorScheme.primaryContainer
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (active || done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        ),
                     ) {
                         Text(
-                            text = activeHobby?.emoji ?: "🌱",
-                            fontSize = 24.sp,
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${strings.microActionLabel} · ${activeHobby?.name.orEmpty()}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = activeHobby?.microAction ?: "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-
-                    if (state.ifThenPlan.triggerContext.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "${strings.rescueIfThenPrefix} ${state.ifThenPlan.triggerContext} → ${activeHobby?.name.orEmpty()}",
+                            text = if (done) "✓" else title,
+                            modifier = Modifier.padding(vertical = 6.dp, horizontal = 4.dp),
+                            textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
+                            fontWeight = FontWeight.Bold,
+                            color = if (done) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Button(
-                            onClick = {
-                                onActionDone(activeHobby?.id)
-                                toastMessage = strings.actionDoneToast
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(46.dp),
-                            shape = RoundedCornerShape(999.dp),
-                        ) {
-                            Text(
-                                text = strings.iDidItBtn,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-
-                        val linkedPkg = activeHobby?.linkedAppPackage
-                        val linkedLabel = activeHobby?.linkedAppLabel
-                        if (!linkedPkg.isNullOrBlank()) {
-                            FilledTonalButton(
-                                onClick = {
-                                    onActionDone(activeHobby.id)
-                                    onOpenLinkedApp(linkedPkg)
-                                },
-                                modifier = Modifier.height(46.dp),
-                                shape = RoundedCornerShape(999.dp),
-                            ) {
-                                Text(
-                                    text = "🚀 ${strings.openHobbyAppPrefix} ${linkedLabel ?: "App"}",
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
-            // Transient non-judgmental toast
             if (toastMessage != null) {
                 Spacer(Modifier.height(6.dp))
                 Surface(
@@ -335,265 +256,649 @@ fun PanicRescueScreen(
                 ) {
                     Text(
                         text = toastMessage.orEmpty(),
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onPrimary,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
 
-            // Secondary tool chips + Close & Go Home
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (hobbies.size > 1) {
-                    OutlinedButton(
-                        onClick = { hobbyIndex = (hobbyIndex + 1) % hobbies.size },
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        modifier = Modifier.height(36.dp),
+            // Main Pipeline Content
+            when (currentStep) {
+                1 -> Step1PhysiologicalSigh(
+                    currentMemeTag = currentMeme.tag,
+                    currentMemeHeadline = currentMeme.headline,
+                    currentMemePunchline = currentMeme.punchline,
+                    memeId = currentMeme.id,
+                    localImagePath = currentMeme.localImagePath,
+                    imageUrl = currentMeme.imageUrl,
+                    imageDataUrl = currentMeme.imageDataUrl,
+                    strings = strings,
+                    soundEnabled = soundEnabled,
+                    hapticEnabled = hapticEnabled,
+                    onShuffleMeme = { currentMeme = pickRandomMeme(memePool, excludeId = currentMeme.id) },
+                    onFinish = { completed ->
+                        if (completed) {
+                            onStepXpAwarded(XpRules.BREATHE_DONE, null, 0, false)
+                            toastMessage = strings.sighDoneToast
+                        }
+                        currentStep = 2
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+
+                2 -> Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Card(shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = strings.blockFitTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { currentStep = 3 }) {
+                                    Text(strings.skipBtn)
+                                }
+                            }
+                            Text(
+                                text = strings.blockFitSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            MiniBlockFitBoard(
+                                strings = strings,
+                                paletteId = state.gamification.activePalette,
+                                soundEnabled = soundEnabled,
+                                hapticEnabled = hapticEnabled,
+                                onCompleted = { score, lines, finishedAll ->
+                                    if (finishedAll || score > 0) {
+                                        val bonus = XpRules.BLOCK_FIT_DONE + if (lines > 0) XpRules.BLOCK_FIT_LINE_BONUS else 0
+                                        onStepXpAwarded(bonus, "clearedBlocks", score, lines > 0)
+                                        toastMessage = strings.blockFitDoneToast.replace("{xp}", bonus.toString())
+                                    }
+                                    currentStep = 3
+                                },
+                            )
+                        }
+                    }
+                }
+
+                3 -> Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Card(shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = strings.affectTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { currentStep = 4 }) {
+                                    Text(strings.skipBtn)
+                                }
+                            }
+                            Text(
+                                text = strings.affectSubtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                for (tag in TRIGGER_TAGS) {
+                                    FilledTonalButton(
+                                        onClick = {
+                                            RescueAudioCue.playTapChime(soundEnabled)
+                                            onTriggerLogged(tag.key)
+                                            toastMessage = strings.triggerSavedToast
+                                            currentStep = 4
+                                        },
+                                        shape = RoundedCornerShape(16.dp),
+                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                    ) {
+                                        Text(
+                                            text = "${tag.emoji} ${tag.label.get(state.language)}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                4 -> Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Card(
+                        shape = RoundedCornerShape(22.dp),
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("🔀 ${strings.switchHobbyBtn}", style = MaterialTheme.typography.labelMedium)
+                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = strings.actionStepTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                                if (hobbies.size > 1) {
+                                    OutlinedButton(
+                                        onClick = { hobbyIndex = (hobbyIndex + 1) % hobbies.size },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    ) {
+                                        Text("🔀 ${strings.switchHobbyBtn}", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(text = activeHobby?.emoji ?: "🌱", fontSize = 34.sp)
+                                    Spacer(Modifier.width(12.dp))
+                                    Column {
+                                        Text(
+                                            text = "${strings.microActionLabel} · ${activeHobby?.name.orEmpty()}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                        )
+                                        Text(
+                                            text = activeHobby?.microAction ?: "",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                        if (state.ifThenPlan.triggerContext.isNotBlank()) {
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(
+                                                text = "${strings.rescueIfThenPrefix} ${state.ifThenPlan.triggerContext}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            Button(
+                                onClick = {
+                                    onCompleteRescue(activeHobby?.id) { drop ->
+                                        dropResult = drop
+                                        mysteryRevealed = false
+                                        RescueAudioCue.playVictoryChord(soundEnabled)
+                                        currentStep = 5
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp),
+                                shape = RoundedCornerShape(999.dp),
+                            ) {
+                                Text(strings.claimRewardBtn, fontWeight = FontWeight.ExtraBold)
+                            }
+
+                            val linkedPkg = activeHobby?.linkedAppPackage
+                            val linkedLabel = activeHobby?.linkedAppLabel
+                            if (!linkedPkg.isNullOrBlank()) {
+                                FilledTonalButton(
+                                    onClick = {
+                                        onCompleteRescue(activeHobby.id) {}
+                                        onOpenLinkedApp(linkedPkg)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp),
+                                    shape = RoundedCornerShape(999.dp),
+                                ) {
+                                    Text("🚀 ${strings.openHobbyAppPrefix} ${linkedLabel ?: "App"}", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
                 }
-                OutlinedButton(
-                    onClick = { showBreatheDialog = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp),
-                ) {
-                    Text("🌬️ ${strings.breatheBtn}", style = MaterialTheme.typography.labelMedium)
-                }
-                OutlinedButton(
-                    onClick = { showSurfDialog = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp),
-                ) {
-                    Text("🌊 ${strings.urgeSurfBtn}", style = MaterialTheme.typography.labelMedium)
-                }
-                OutlinedButton(
-                    onClick = { showTriggerDialog = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp),
-                ) {
-                    Text("💬 ${strings.logTriggerBtn}", style = MaterialTheme.typography.labelMedium)
-                }
-                Button(
-                    onClick = onCloseToHome,
-                    enabled = holdSecondsLeft == 0,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.height(36.dp),
-                ) {
-                    val label = if (holdSecondsLeft > 0) {
-                        "⏳ ${strings.gentleHoldPrefix} ${holdSecondsLeft}${strings.gentleHoldSuffix}"
-                    } else {
-                        "✕ ${strings.closeHomeBtn}"
-                    }
-                    Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                }
+
+                else -> Step5VictoryScreen(
+                    state = state,
+                    strings = strings,
+                    rank = rank,
+                    stage = stage,
+                    dropResult = dropResult,
+                    mysteryRevealed = mysteryRevealed,
+                    onRevealMystery = { mysteryRevealed = true },
+                    onUrgeSurfed = {
+                        onUrgeSurfed()
+                        toastMessage = strings.urgeSurfedToast
+                    },
+                    onCloseToHome = onCloseToHome,
+                    holdSecondsLeft = holdSecondsLeft,
+                    modifier = Modifier.weight(1f),
+                )
             }
         }
-    }
-
-    if (showBreatheDialog) {
-        BoxBreathingDialog(
-            strings = strings,
-            onDismiss = { showBreatheDialog = false },
-        )
-    }
-
-    if (showSurfDialog) {
-        UrgeSurfDialog(
-            strings = strings,
-            onClaimWin = {
-                onUrgeSurfed()
-                showSurfDialog = false
-                toastMessage = strings.urgeSurfedToast
-            },
-            onDismiss = { showSurfDialog = false },
-        )
-    }
-
-    if (showTriggerDialog) {
-        TriggerCheckInDialog(
-            strings = strings,
-            lang = state.language,
-            onPickTrigger = { key ->
-                onTriggerLogged(key)
-                showTriggerDialog = false
-                toastMessage = strings.triggerSavedToast
-            },
-            onDismiss = { showTriggerDialog = false },
-        )
     }
 }
 
 @Composable
-private fun BoxBreathingDialog(
+private fun Step1PhysiologicalSigh(
+    currentMemeTag: String,
+    currentMemeHeadline: String,
+    currentMemePunchline: String,
+    memeId: String,
+    localImagePath: String?,
+    imageUrl: String?,
+    imageDataUrl: String?,
     strings: AceStrings,
-    onDismiss: () -> Unit,
+    soundEnabled: Boolean,
+    hapticEnabled: Boolean,
+    onShuffleMeme: () -> Unit,
+    onFinish: (completed: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    var secondsLeft by remember { mutableIntStateOf(60) }
+    val context = LocalContext.current
+    var tenthsElapsed by remember { mutableIntStateOf(0) } // 0..180 (18.0 seconds)
+    var finished by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
-        while (secondsLeft > 0) {
-            delay(1000L)
-            secondsLeft -= 1
+        var lastCueKey = ""
+        while (tenthsElapsed < 180 && !finished) {
+            val cyclePos = (tenthsElapsed % 90) / 10f
+            val cycle = (tenthsElapsed / 90) + 1
+            val phase = when {
+                cyclePos < 3.0f -> "inhale1"
+                cyclePos < 4.5f -> "inhale2"
+                else -> "exhale"
+            }
+            val key = "${cycle}_$phase"
+            if (key != lastCueKey) {
+                lastCueKey = key
+                RescueAudioCue.vibrateBreathPhase(context, hapticEnabled, phase)
+                RescueAudioCue.playBreathTone(soundEnabled, phase)
+            }
+            delay(500L)
+            tenthsElapsed += 5
+        }
+        if (!finished) {
+            finished = true
+            onFinish(true)
         }
     }
 
-    val elapsed = 60 - secondsLeft
-    val phase = (elapsed % 16) / 4
-    val phaseText = when {
-        secondsLeft == 0 -> strings.breatheDoneTitle
-        phase == 0 -> strings.breatheInhale
-        phase == 1 || phase == 3 -> strings.breatheHold
-        else -> strings.breatheExhale
+    val cyclePos = (tenthsElapsed % 90) / 10f
+    val secsLeft = ((180 - tenthsElapsed) / 10).coerceAtLeast(0)
+    val phase = when {
+        cyclePos < 3.0f -> "inhale1"
+        cyclePos < 4.5f -> "inhale2"
+        else -> "exhale"
     }
-    val targetScale = when {
-        secondsLeft == 0 -> 1.0f
-        phase == 0 || phase == 1 -> 1.25f
-        else -> 0.85f
+    val cueText = when (phase) {
+        "inhale1" -> strings.sighInhale1
+        "inhale2" -> strings.sighInhale2
+        else -> strings.sighExhale
     }
-    val scale by animateFloatAsState(
+    val targetScale = when (phase) {
+        "inhale1" -> 1.15f
+        "inhale2" -> 1.28f
+        else -> 0.88f
+    }
+    val haloScale by animateFloatAsState(
         targetValue = targetScale,
-        animationSpec = tween(durationMillis = 3600),
-        label = "breath_scale",
+        animationSpec = tween(durationMillis = if (phase == "exhale") 3600 else 800),
+        label = "sigh_halo",
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(strings.breatheTitle, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // Meme Stage header + card
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
             ) {
                 Text(
-                    strings.breatheSubtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(22.dp))
-                Box(
-                    modifier = Modifier
-                        .size(136.dp)
-                        .scale(scale)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                        .border(3.dp, MaterialTheme.colorScheme.primary, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "${secondsLeft}s",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = phaseText,
-                    style = MaterialTheme.typography.titleMedium,
+                    text = currentMemeTag,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-        },
-        confirmButton = {
-            Button(onClick = onDismiss) { Text(strings.closeBtn) }
-        },
-    )
+            FilledTonalButton(
+                onClick = onShuffleMeme,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                modifier = Modifier.height(32.dp),
+            ) {
+                Text("🎲 ${strings.anotherMeme}", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+                .padding(8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            val localFile = localImagePath?.let { File(it) }?.takeIf { it.exists() }
+            when {
+                localFile != null -> AsyncImage(model = localFile, contentDescription = currentMemeHeadline, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                !imageUrl.isNullOrBlank() -> AsyncImage(model = imageUrl, contentDescription = currentMemeHeadline, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                !imageDataUrl.isNullOrBlank() -> AsyncImage(model = imageDataUrl, contentDescription = currentMemeHeadline, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+                else -> BuiltInMemeArt(memeId = memeId, modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp))
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = currentMemeHeadline,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (currentMemePunchline.isNotBlank()) {
+            Text(
+                text = currentMemePunchline,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Auto-Starting Physiological Sigh Strip
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .scale(haloScale)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .border(2.5.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("${secsLeft}s", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.sighTitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = cueText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Text(
+                        text = strings.sighSubtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                    )
+                }
+                if (tenthsElapsed >= 30) {
+                    TextButton(
+                        onClick = {
+                            if (!finished) {
+                                finished = true
+                                onFinish(false)
+                            }
+                        },
+                    ) {
+                        Text(strings.skipBtn, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
-private fun UrgeSurfDialog(
+private fun Step5VictoryScreen(
+    state: AceState,
     strings: AceStrings,
-    onClaimWin: () -> Unit,
-    onDismiss: () -> Unit,
+    rank: org.acennn.android.data.RankProgress,
+    stage: org.acennn.android.data.SanctuaryProgress,
+    dropResult: MysteryDropResult?,
+    mysteryRevealed: Boolean,
+    onRevealMystery: () -> Unit,
+    onUrgeSurfed: () -> Unit,
+    onCloseToHome: () -> Unit,
+    holdSecondsLeft: Int,
+    modifier: Modifier = Modifier,
 ) {
-    var secondsLeft by remember { mutableIntStateOf(600) }
+    var surfOpen by remember { mutableStateOf(false) }
+    var surfSeconds by remember { mutableIntStateOf(600) }
+    var surfRunning by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
-        while (secondsLeft > 0) {
+        delay(700L)
+        if (!mysteryRevealed) onRevealMystery()
+    }
+
+    LaunchedEffect(surfRunning) {
+        while (surfRunning && surfSeconds > 0) {
             delay(1000L)
-            secondsLeft -= 1
+            surfSeconds -= 1
+        }
+        if (surfRunning && surfSeconds == 0) {
+            surfRunning = false
+            onUrgeSurfed()
         }
     }
 
-    val mins = secondsLeft / 60
-    val secs = secondsLeft % 60
-    val formatted = "%02d:%02d".format(mins, secs)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = strings.victoryTitle,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = strings.victorySub,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(strings.surfTitle, fontWeight = FontWeight.Bold) },
-        text = {
+        // Mystery Drop Reveal Card
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.secondary),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onRevealMystery),
+        ) {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.padding(14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(strings.surfSubtitle, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(16.dp))
                 Text(
-                    text = formatted,
-                    style = MaterialTheme.typography.displaySmall,
+                    text = if (dropResult?.isNew == false) strings.mysteryAllOwnedPrefix else strings.mysteryDropTitle,
+                    style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.secondary,
                 )
-                Spacer(Modifier.height(10.dp))
+                if (!mysteryRevealed) {
+                    Text("🎁", fontSize = 52.sp)
+                    Text(strings.mysteryTapReveal, fontWeight = FontWeight.Bold)
+                } else if (dropResult != null) {
+                    val reward = dropResult.reward
+                    if (reward.kind == RewardKind.ANIMAL || reward.kind == RewardKind.RARE_MEME) {
+                        CuteRewardArt(rewardId = reward.id, modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Text(reward.emoji, fontSize = 48.sp)
+                    }
+                    Text(
+                        text = "${reward.emoji} ${reward.title.get(state.language)}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(
+                        text = if (reward.kind == RewardKind.ANIMAL) strings.cuteScienceNote else reward.subtitle.get(state.language),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+
+        // Living Sanctuary Preview
+        Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LivingSanctuaryArt(stage = stage.stage, paletteId = state.gamification.activePalette)
                 Text(
-                    text = strings.surfTip,
-                    style = MaterialTheme.typography.bodySmall,
+                    text = strings.sanctuaryStageTemplate
+                        .replace("{stage}", (stage.stage + 1).toString())
+                        .replace("{total}", stage.totalStages.toString())
+                        .replace("{name}", stage.name.get(state.language)),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                LinearProgressIndicator(
+                    progress = { rank.progressFraction },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(999.dp)),
+                )
+                Text(
+                    text = if (rank.nextLevelXp != null) "${rank.xp} / ${rank.nextLevelXp} XP" else "${rank.xp} XP (MAX)",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
                 )
             }
-        },
-        confirmButton = {
-            Button(onClick = onClaimWin) { Text(strings.surfCompleteBtn) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.closeBtn) }
-        },
-    )
-}
+        }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TriggerCheckInDialog(
-    strings: AceStrings,
-    lang: String,
-    onPickTrigger: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(strings.triggerTitle, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(strings.triggerSubtitle, style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(14.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+        // Optional 10-Min Deep Surf Valve
+        OutlinedButton(
+            onClick = { surfOpen = !surfOpen },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(strings.deepSurfToggleBtn, fontWeight = FontWeight.SemiBold)
+        }
+
+        if (surfOpen) {
+            Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    for (tag in TRIGGER_TAGS) {
-                        FilledTonalButton(onClick = { onPickTrigger(tag.key) }) {
-                            Text("${tag.emoji} ${tag.label.get(lang)}")
+                    val mins = surfSeconds / 60
+                    val secs = surfSeconds % 60
+                    Text(
+                        text = "%02d:%02d".format(mins, secs),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = { surfRunning = !surfRunning }) {
+                            Text(if (surfRunning) strings.surfCompleteBtn else strings.urgeSurfBtn)
+                        }
+                        Button(onClick = {
+                            surfRunning = false
+                            surfSeconds = 600
+                            onUrgeSurfed()
+                        }) {
+                            Text(strings.surfCompleteBtn)
                         }
                     }
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings.cancelBtn) }
-        },
-    )
+        }
+
+        Button(
+            onClick = onCloseToHome,
+            enabled = holdSecondsLeft == 0,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(999.dp),
+        ) {
+            val label = if (holdSecondsLeft > 0) {
+                "⏳ ${strings.gentleHoldPrefix} ${holdSecondsLeft}${strings.gentleHoldSuffix}"
+            } else {
+                "✓ ${strings.closeHomeBtn}"
+            }
+            Text(label, fontWeight = FontWeight.Bold)
+        }
+    }
 }

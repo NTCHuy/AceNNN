@@ -8,8 +8,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.acennn.android.data.AceRepository
+import org.acennn.android.data.MysteryDropResult
+import org.acennn.android.data.XpRules
+import org.acennn.android.data.awardRescueXp
 import org.acennn.android.data.recordActionCompleted
 import org.acennn.android.data.recordTrigger
 import org.acennn.android.data.recordUrgeSurfed
@@ -42,19 +47,59 @@ class PanicRescueActivity : ComponentActivity() {
                     state = state,
                     cache = cache,
                     strings = strings,
-                    onActionDone = { hobbyId ->
+                    onStepXpAwarded = { amount, questFlag, blockScore, blockCleared ->
                         lifecycleScope.launch {
-                            repo.updateState { current -> recordActionCompleted(current, hobbyId) }
-                        }
-                    },
-                    onUrgeSurfed = {
-                        lifecycleScope.launch {
-                            repo.updateState { current -> recordUrgeSurfed(current) }
+                            repo.updateState { current ->
+                                awardRescueXp(
+                                    state = current,
+                                    amount = amount,
+                                    questFlag = questFlag,
+                                    blockFitScore = blockScore,
+                                    blockFitCleared = blockCleared,
+                                ).nextState
+                            }
                         }
                     },
                     onTriggerLogged = { triggerKey ->
                         lifecycleScope.launch {
-                            repo.updateState { current -> recordTrigger(current, triggerKey) }
+                            repo.updateState { current ->
+                                val logged = recordTrigger(current, triggerKey)
+                                awardRescueXp(logged, amount = XpRules.TRIGGER_LABELED).nextState
+                            }
+                        }
+                    },
+                    onCompleteRescue = { hobbyId, onDropReady ->
+                        lifecycleScope.launch {
+                            var dropResult: MysteryDropResult? = null
+                            repo.updateState { current ->
+                                val withAction = recordActionCompleted(current, hobbyId)
+                                val awarded = awardRescueXp(
+                                    state = withAction,
+                                    amount = XpRules.MICRO_ACTION_DONE,
+                                    questFlag = "completedRescue",
+                                    isRescueComplete = true,
+                                )
+                                dropResult = awarded.drop
+                                awarded.nextState
+                            }
+                            withContext(Dispatchers.Main) {
+                                onDropReady(dropResult)
+                            }
+                        }
+                    },
+                    onUrgeSurfed = {
+                        lifecycleScope.launch {
+                            repo.updateState { current ->
+                                val surfed = recordUrgeSurfed(current)
+                                awardRescueXp(surfed, amount = XpRules.DEEP_SURF_DONE).nextState
+                            }
+                        }
+                    },
+                    onToggleSound = { enabled ->
+                        lifecycleScope.launch {
+                            repo.updateState { current ->
+                                current.copy(gamification = current.gamification.copy(soundEnabled = enabled))
+                            }
                         }
                     },
                     onOpenLinkedApp = { pkg ->

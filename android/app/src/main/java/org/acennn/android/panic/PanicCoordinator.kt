@@ -18,6 +18,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.acennn.android.PanicRescueActivity
 import org.acennn.android.data.AceRepository
+import org.acennn.android.data.XpRules
+import org.acennn.android.data.awardRescueXp
+import org.acennn.android.data.hourOf
+import org.acennn.android.data.isLateNightHour
 import org.acennn.android.data.recordRedirect
 
 object PanicCoordinator {
@@ -50,9 +54,19 @@ object PanicCoordinator {
         }
         appContext.startActivity(rescueIntent)
 
-        // Log redirect async so rescue screen appears without disk-I/O latency
+        // Log redirect & wave-caught XP async so rescue screen appears without disk-I/O latency
         scope.launch {
-            repo.updateState { current -> recordRedirect(current, source = source) }
+            val now = System.currentTimeMillis()
+            val waveXp = XpRules.WAVE_CAUGHT + if (isLateNightHour(hourOf(now))) XpRules.LATE_NIGHT_CLUTCH else 0
+            repo.updateState { current ->
+                val redirected = recordRedirect(current, source = source, nowMillis = now)
+                awardRescueXp(
+                    state = redirected,
+                    amount = waveXp,
+                    questFlag = "caughtWave",
+                    nowMillis = now,
+                ).nextState
+            }
         }
     }
 

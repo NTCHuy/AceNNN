@@ -1,13 +1,14 @@
-# AceNNN
+# AceNNN — Coding Meets Behavioral Science
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2a855e.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-2a855e.svg)](#quick-install)
 [![Desktop & Mobile](https://img.shields.io/badge/Platforms-Desktop%20%7C%20Android%20%7C%20iOS-2a855e.svg)](#quick-install)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local--First-2a855e.svg)](PRIVACY.md)
+[![Evidence-Based](https://img.shields.io/badge/Design-Peer--Reviewed%20Science-2a855e.svg)](#coding-meets-science-the-4-step-rescue-pipeline)
 
-**Free, open-source, 100% local-first anti-shame browser extension** for **Desktop & Mobile** that breaks autopilot urges with humor and nudges you toward a 30-second positive habit.
+**Free, open-source, 100% local-first anti-shame suite** (Desktop & Mobile Browser Extension + Native Android Panic App) that translates peer-reviewed behavioral neuroscience into an effortless, continuous 4-step pattern interrupt.
 
-Zero accounts. Zero central servers. Zero tracking. Zero fragile "Day 0" guilt resets.
+Zero accounts. Zero telemetry. Zero central servers. Zero fragile "Day 0" streak resets.
 
 ---
 
@@ -77,7 +78,7 @@ Chromium-based Android browsers with extension support run the same Manifest V3 
 - **Quetta Browser:**
   1. Open Quetta **Extensions** → enable **Developer mode** → load the unzipped `dist/chrome/` folder (or `.zip` if supported by your Quetta build).
 - **Microsoft Edge (Android):**
-  - Supports MV3 extensions via the mobile Extensions menu (once published to Edge Add-ons, or via Developer options on Canary/Edge Android builds).
+  - Supports MV3 extensions via the mobile Extensions menu (or Developer options on Canary/Edge Android builds).
 
 </details>
 
@@ -89,9 +90,9 @@ Need an instant hardware Panic Button outside the browser (anywhere on your phon
 
 - **Hardware Shortcuts (everywhere on your phone):** Press **Vol Up + Vol Down** together (or switch to **3× Vol Down** in settings). Single volume taps keep working normally.
 - **Extra 1-Tap Triggers:** **Quick Settings Tile** (*"Focus Reset"*), **Home Widget**, and a bindable **Side Key / Double-Tap Power** shortcut activity (*"Focus Reset"*).
-- **Instant Pattern Interrupt (<100ms):** Pauses playing video/audio via transient `AudioFocus`, fires a double tactile vibration, sends the triggering app to background, and shows a centered meme + 30s micro-action + optional **Open Hobby App** launcher button.
-- **Stealth & Privacy:** Switchable launcher icon/name (**AceNNN** ↔ **Focus Note**), `excludeFromRecents="true"`, `FLAG_SECURE` toggle, and `canRetrieveWindowContent="false"` (physically cannot read screen text).
-- **100% Compatible Backups:** Import/export the same `acennn_state_v1` JSON file with the desktop/mobile Browser Extension.
+- **Instant Pattern Interrupt (<100ms):** Pauses playing video/audio via transient `AudioFocus`, fires synchronized breathing haptics, backgrounds the triggering app, and immediately auto-starts the **4-Step Scientific Rescue Pipeline** + optional **Open Hobby App** launcher button.
+- **Stealth & Privacy:** Switchable launcher icon/name (**AceNNN** ↔ **Focus Note**), `excludeFromRecents="true"`, `FLAG_SECURE` toggle, sound OFF by default, and `canRetrieveWindowContent="false"` (physically cannot read screen text).
+- **100% Compatible Backups:** Import/export the same `acennn_state_v1` JSON file (including Living Sanctuary XP & unlocked cute animals) with the Browser Extension.
 
 #### Install Steps
 1. Download **`acennn-android-v*.apk`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (or build locally with Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`).
@@ -109,7 +110,7 @@ Need an instant hardware Panic Button outside the browser (anywhere on your phon
 - **Option 1 — Orion Browser by Kagi (Easiest, no Mac/Xcode needed):**
   1. Install **Orion Browser** from the iOS App Store and enable **Chrome/Firefox Extensions** in Orion Settings → **Advanced**.
   2. Download **`acennn-chrome-v*.zip`** (or `acennn-firefox-v*.xpi`) from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) to the Files app.
-  3. Open Orion → **Extensions** → **Install from File** (or load unpacked) and select the archive.
+  3. Open Orion → **Extensions** → **Install from File** and select the archive.
   4. Grant site permissions when prompted.
 
 - **Option 2 — Safari Web Extension (via Xcode on macOS):**
@@ -125,91 +126,90 @@ Need an instant hardware Panic Button outside the browser (anywhere on your phon
 
 ### Browser & Mobile Compatibility Matrix
 
-| Platform / Browser | Target Bundle | Blocklist (`declarativeNetRequest`) | Mobile Responsive UI | Notes |
+| Platform / Browser | Target Bundle | Blocklist / Trigger Engine | Mobile Responsive UI | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **Chrome / Brave / Edge (Desktop)** | `dist/chrome/` | Up to 30,000 dynamic rules | Yes | Load unpacked or `.zip` |
-| **Firefox (Desktop 140+)** | `dist/firefox/` | Up to 5,000 dynamic rules | Yes | Click **Enable Site Access** once |
-| **Firefox for Android (142+)** | `dist/firefox/` | Up to 5,000 (`gecko_android`) | Yes | Mobile rule budget & touch UI |
+| **Chrome / Brave / Edge (Desktop)** | `dist/chrome/` | MV3 `declarativeNetRequest` (30k rules) | Yes | Load unpacked or `.zip` |
+| **Firefox (Desktop 140+)** | `dist/firefox/` | MV3 DNR (5k rules) | Yes | Click **Enable Site Access** once |
+| **Firefox for Android (142+)** | `dist/firefox/` | MV3 DNR (`gecko_android`, 5k rules) | Yes | Mobile rule budget & touch UI |
 | **Lemur / Quetta / Edge (Android)** | `dist/chrome/` | Chromium DNR | Yes | Sideload `.zip` in Developer mode |
-| **Native Android Panic App (APK)** | `android/` | System-wide Hardware Panic | Native Compose | Vol Up+Down / Quick Tile / Stealth Icon |
+| **Native Android Panic App (APK)** | `android/` | System-wide Hardware Panic (`Vol+`/`Vol-`) | Native Compose | Haptics, Stealth Icon & App Launcher |
 | **Orion Browser (iOS)** | `dist/chrome/` or `.xpi` | WebKit DNR compatibility | Yes | Install archive in Orion settings |
 | **Safari (iOS / macOS)** | `dist/safari/` | Safari Web Extension MV3 | Yes | Convert via `xcrun safari-web-extension-converter` |
 
 ### Safe 10-Second Test (Without Visiting Any Adult Site)
 1. Open the AceNNN **Dashboard → Blocklist & Friction**.
 2. Add `example.com` under **Custom Domains**.
-3. Open a new tab and visit `https://example.com` — AceNNN immediately redirects you to the Pattern-Interrupt page.
-4. Tap **I did it!** or **Close this tab**, then remove `example.com` when done testing.
+3. Open a new tab and visit `https://example.com` — AceNNN immediately opens the **4-Step Guided Rescue Pipeline** (awards preview XP toast, starts 2× Physiological Sigh, transitions smoothly through Mini Block-Fit, 1-Tap Affect Check-In, Micro-Action, and the Cute Animal Mystery Drop).
+4. Remove `example.com` when done testing.
 
 ---
 
-## Why AceNNN?
+## Coding Meets Science: The 4-Step Rescue Pipeline
 
-Instead of treating urges as moral failures or resetting your progress to "Day 0" after one slip, AceNNN combines behavioral psychology with zero-shame design:
+Most blockers fail under acute urge spikes for two reasons:
+1. **Interaction friction:** Static block pages force an aroused user to stare at tiny toolbars and decide what to click.
+2. **Shame-driven attrition:** Punitive "Day 0" streak resets trigger the *abstinence violation effect*, turning a minor slip into binge relapse.
 
-- **4-Step Guided Onboarding:** Pick 1–3 hobbies you are proud of, pair each with an effortless 30-second starter action, and pre-commit an **If–Then Implementation Intention**.
-- **Fullscreen Pattern-Interrupt Stage:** Displays a centered, light-hearted meme alongside your 30-second micro-action and a 1-tap **"I did it!"** celebration.
-- **Urge Surfing & CBT Tools:** Built-in **60-second Box Breathing**, **10-minute Urge Surf timer**, and optional **1-tap private trigger check-ins** (*Bored, Stressed, Lonely, Tired, Autopilot, Anxious*).
-- **Anti-Shame Resilience Metrics:** Tracks cumulative wins (*Urges Redirected*, *Micro-Actions Done*, *Waves Surfed*, *Active Resilient Days*) locally—never resets you to zero.
-- **Graduated Friction & Strict Windows:** Scheduled late-night lock windows + mindful 15-second cooldown before pausing.
-- **Bilingual UI & Dual Warm Themes:** Instant **English (`EN`) / Vietnamese (`VI`)** and **Warm Daylight / Warm Cinema Dusk** switching.
+AceNNN replaces static buttons with a **zero-friction, auto-advancing 4-step behavioral protocol** engineered directly around empirical neuroscience:
 
----
-
-## Self-Sufficient Multi-Source Architecture
-
-AceNNN separates the extension engine from blocklists and meme feeds so it stays effective **without developer maintenance**:
-
-1. **Multi-Source Community Blocklists (Auto-Updating):**
-   - Syncs on a user-chosen schedule (`24h` / `3d` / `7d`) directly from **StevenBlack Porn Hosts**, **HaGeZi NSFW Domains**, and **OISD NSFW** (with automatic GitHub mirror failover).
-   - Supports adding **any custom blocklist URL** in Hosts (`0.0.0.0`), Adblock (`||domain^`), Wildcard (`*.domain`), or plain domain formats.
-   - Packs domains into compact `declarativeNetRequest` `requestDomains` chunks (automatically tuning rule budgets for Desktop vs. Mobile browsers) and preserves cached lists if offline.
-2. **Multi-Source SFW Meme Engine:**
-   - **8 Built-in Offline SVG Memes:** Always work with zero internet connection.
-   - **Community SFW Feeds:** Periodically fetches wholesome/motivation memes via `meme-api.com` (strictly filtering out `nsfw` / `spoiler` posts and non-HTTPS links), falling back automatically to offline SVGs if an image fails to load.
-   - **Open JSON Meme Packs & Offline Custom Memes:** Subscribe to any `https://` JSON pack URL or upload your own images/notes stored locally.
-
-### Custom JSON Meme Pack Schema
-
-Host a static `.json` file anywhere over `https://` (e.g., GitHub Raw or Gist):
-
-```json
-{
-  "memes": [
-    {
-      "id": "walk-break",
-      "tag": "COMMUNITY PACK",
-      "headline": "Go look at a tree for 30 seconds.",
-      "punchline": "Your eyes and brain both deserve the break.",
-      "imageUrl": "https://example.com/optional-image.png",
-      "nsfw": false
-    }
-  ]
-}
+```mermaid
+flowchart LR
+    T["Domain Redirect / Hardware Panic (&lt;100ms)"] --> W["Instant Pull: +15 XP Wave Caught (+15 Late-Night Bonus)"]
+    W --> S1["1. Auto-Start: 2× Physiological Sigh + Meme (18s, 0 clicks)"]
+    S1 --> S2["2. Visuospatial Hijack: 5×5 Mini Block-Fit (~15–20s)"]
+    S2 --> S3["3. 1-Tap Affect Label: Name the Spark (Amgydala Downregulation)"]
+    S3 --> S4["4. If–Then Micro-Action (30s Hobby Pivot / App Launch)"]
+    S4 --> V["Victory: Cute Animal Mystery Drop + Living Sanctuary + Optional 10m Surf"]
 ```
-(`imageUrl` is optional—text-only cards render cleanly too.)
+
+### Empirical Science-to-Code Mapping
+
+| Behavioral / Neural Mechanism | Empirical Evidence | How AceNNN Engineers It | Implementation Files |
+| :--- | :--- | :--- | :--- |
+| **Autonomic Down-Regulation (Cyclic / Physiological Sigh)** | Double nasal inhale + extended exhale reduces autonomic arousal & beats mindfulness/box-breathing for daily mood gain (*Balban et al., 2023*). | **Zero-click auto-start** upon arrival: `3.0s` primary inhale → `1.5s` top-up inhale → `4.5s` exhale × 2 cycles with synchronized haptics & subtle skip after 3s. | [`extension/pages/redirect.js`](extension/pages/redirect.js)<br>[`android/.../PanicRescueScreen.kt`](android/app/src/main/java/org/acennn/android/ui/rescue/PanicRescueScreen.kt)<br>[`android/.../RescueAudioCue.kt`](android/app/src/main/java/org/acennn/android/panic/RescueAudioCue.kt) |
+| **Visuospatial Working-Memory Interference (`Mini Block-Fit`)** | Playing ~3–15s of spatial block-fitting (`Tetris`) competes for visuospatial working-memory bandwidth, starving intrusive craving imagery (*Skorka-Brown et al., 2015*). | Lightweight, solvable **5×5 tactile grid** + 3 rotatable polyomino pieces & line-clear rewards. Auto-advances on 3 placements or 20s timeout. | [`extension/lib/block-fit.js`](extension/lib/block-fit.js)<br>[`android/.../BlockFitEngine.kt`](android/app/src/main/java/org/acennn/android/data/BlockFitEngine.kt)<br>[`android/.../MiniBlockFitBoard.kt`](android/app/src/main/java/org/acennn/android/ui/components/MiniBlockFitBoard.kt) |
+| **Affect Labeling (`Name the Spark`)** | Putting feelings/triggers into concrete words reduces amygdala reactivity via right ventrolateral prefrontal recruitment (*Lieberman et al., 2007*). | 6 large 1-tap trigger tiles (*Bored, Stressed, Lonely, Tired, Autopilot, Anxious*) that log privately on-device and **auto-advance in one tap**. | [`extension/lib/presets.js`](extension/lib/presets.js)<br>[`extension/pages/redirect.js`](extension/pages/redirect.js)<br>[`android/.../PanicRescueScreen.kt`](android/app/src/main/java/org/acennn/android/ui/rescue/PanicRescueScreen.kt) |
+| **Implementation Intentions (`If–Then` Planning)** | Pre-committed *If–Then* stimulus-response cues automate action initiation when willpower is depleted (*Gollwitzer, 1999*). | Paired during onboarding and surfaced in Step 4 alongside a 1-tap **Open Hobby App** launcher (Duolingo, Kindle, Spotify) on Android. | [`extension/pages/onboarding.js`](extension/pages/onboarding.js)<br>[`android/.../PanicCoordinator.kt`](android/app/src/main/java/org/acennn/android/panic/PanicCoordinator.kt) |
+| **The Power of Kawaii (`Cute Animal Rewards`)** | Viewing cute animal images narrows attentional focus and promotes careful behavioral control (*Nittono et al., 2012*). | Completing Step 4 unlocks collectible **Cute Animal Reward Cards** (*Sunny Shiba, Cozy Red Panda, Floating Sea Otter, Raincoat Duckling, Mochi Bunny, Matcha Cat Loaf*) that also join your meme deck. | [`extension/lib/cute-animals.js`](extension/lib/cute-animals.js)<br>[`android/.../CuteAnimalArt.kt`](android/app/src/main/java/org/acennn/android/ui/components/CuteAnimalArt.kt) |
+| **Mindful Urge Surfing (`10m Deep Surf`)** | Observing cravings rise and peak without reacting weakens conditioned urges (*Bowen & Marlatt, 2009*). | Lives cleanly on the **Victory screen** as a `10:00` countdown escape valve worth `+40 Bonus XP` for persistent waves. | [`extension/pages/redirect.js`](extension/pages/redirect.js)<br>[`android/.../PanicRescueScreen.kt`](android/app/src/main/java/org/acennn/android/ui/rescue/PanicRescueScreen.kt) |
+| **Anti-Shame SDT Gamification (`Living Sanctuary`)** | Intrinsic motivation (Autonomy, Competence, Relatedness; *Deci & Ryan, 2000*) and White-Hat gamified resilience lower dropout vs. static tools (*Litvin et al., 2020*). | **6 cumulative Ranks** and a **7-stage Living Sanctuary** (*Moss Stone → Starry Aurora*) + guilt-free Daily Quests & unlockable Palettes. **XP never resets to zero.** | [`extension/lib/gamification.js`](extension/lib/gamification.js)<br>[`extension/lib/sanctuary-art.js`](extension/lib/sanctuary-art.js)<br>[`android/.../Gamification.kt`](android/app/src/main/java/org/acennn/android/data/Gamification.kt)<br>[`android/.../LivingSanctuaryArt.kt`](android/app/src/main/java/org/acennn/android/ui/components/LivingSanctuaryArt.kt) |
 
 ---
 
-## Privacy Guarantee
+## Software Engineering & Privacy Architecture
 
-Read the full policy in [PRIVACY.md](PRIVACY.md). In short:
-- **Zero telemetry, zero analytics, zero accounts, zero AceNNN servers.**
-- All domain matching runs locally inside your browser's `declarativeNetRequest` engine.
-- AceNNN never logs or transmits your browsing history—not even blocked URLs are saved locally.
+AceNNN guarantees **100% local-first privacy** by design—no accounts, no analytics SDKs, no remote logging:
 
----
+- **Zero HTML Sink Policy (Extension):** Strict CSP/AMO compliance enforced by unit tests—zero `innerHTML`, `outerHTML`, or `insertAdjacentHTML` anywhere in [`extension/`](extension/). All SVGs load safely via sanitized DOM builders ([`extension/lib/dom.js`](extension/lib/dom.js)).
+- **Hardware Interrupt Without Spying (Android):** [`accessibility_service_config.xml`](android/app/src/main/res/xml/accessibility_service_config.xml) explicitly sets `android:canRetrieveWindowContent="false"`—AceNNN physically cannot read text, chats, notifications, or passwords. Only `Vol Up + Vol Down` / `3× Vol Down` key events are observed.
+- **Bidirectional `acennn_state_v1` JSON Interop:** Extension and Android share an identical JSON backup schema (validated cleanly across Node & JVM JUnit tests) so your hobbies, triggers, Sanctuary XP, cute animals, and palettes move seamlessly between laptop and phone.
+- **Self-Sufficient Community Feeds:** Multi-source open blocklists (StevenBlack, HaGeZi, OISD) + SFW meme feeds (`meme-api.com` / open HTTPS JSON packs with strict `!nsfw && !spoiler` filtering and offline SVG fallback).
 
-## Development & Packaging
+### Build & Verify Locally
 
 ```bash
-npm run build     # Build unpacked targets into dist/chrome/, dist/firefox/, dist/safari/
-npm run package   # Build unpacked targets + .zip (Chrome/Safari) and .xpi (Firefox) archives
-npm test          # Run Node built-in unit & manifest integrity tests
+# 1. Build Extension bundles (dist/chrome, dist/firefox, dist/safari) & run all JS tests
+npm run build
+npm test
+
+# 2. Package release zips / .xpi archives
+npm run package
+
+# 3. Android JVM Unit Tests & Debug APK (requires Java 17 + Android SDK 34)
+cd android && gradle testDebugUnitTest assembleDebug
 ```
 
-Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Read the full privacy specification in [PRIVACY.md](PRIVACY.md).
 
-## License
+---
 
-[MIT](LICENSE)
+## Peer-Reviewed References
+
+1. **Balban, M. Y., Neri, E., Kogon, M. M., Weed, L., Nouriani, B., Jo, B., Holl, G., Zeitzer, J. M., Spiegel, D., & Huberman, A. D. (2023).** Brief structured respiration practices enhance mood and reduce physiological arousal. *Cell Reports Medicine*, *4*(1), 100895. https://doi.org/10.1016/j.xcrm.2022.100895
+2. **Bowen, S., & Marlatt, A. (2009).** Surfing the urge: Brief mindfulness-based intervention for college student smokers. *Psychology of Addictive Behaviors*, *23*(4), 666–671. https://doi.org/10.1037/a0017127
+3. **Gollwitzer, P. M. (1999).** Implementation intentions: Strong effects of simple plans. *American Psychologist*, *54*(7), 493–503. https://doi.org/10.1037/0003-066X.54.7.493
+4. **Lieberman, M. D., Eisenberger, N. I., Crockett, M. J., Tom, S. M., Pfeifer, J. H., & Way, B. M. (2007).** Putting feelings into words: Affect labeling disrupts amygdala activity in response to affective stimuli. *Psychological Science*, *18*(5), 421–428. https://doi.org/10.1111/j.1467-9280.2007.01916.x
+5. **Litvin, S., Saunders, R., Maier, M. A., & Lüttke, S. (2020).** Gamification as an approach to improve resilience and reduce attrition in mobile mental health interventions: A randomized controlled trial. *PLOS ONE*, *15*(9), e0237220. https://doi.org/10.1371/journal.pone.0237220
+6. **Nittono, H., Fukushima, M., Yano, A., & Moriya, H. (2012).** The power of kawaii: Viewing cute images promotes a careful behavior and narrows attentional focus. *PLOS ONE*, *7*(9), e46362. https://doi.org/10.1371/journal.pone.0046362
+7. **Ryan, R. M., & Deci, E. L. (2000).** Self-determination theory and the facilitation of intrinsic motivation, social development, and well-being. *American Psychologist*, *55*(1), 68–78. https://doi.org/10.1037/0003-066X.55.1.68
+8. **Skorka-Brown, J., Andrade, J., Whalley, B., & May, J. (2015).** Playing Tetris decreases drug and other cravings in real world settings. *Addictive Behaviors*, *51*, 165–170. https://doi.org/10.1016/j.addbeh.2015.07.020

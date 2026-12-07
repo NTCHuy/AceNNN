@@ -3,7 +3,17 @@ import {
   requestRequiredHostPermissions,
   sendRuntimeMessage,
 } from "../lib/browser-api.js";
-import { el } from "../lib/dom.js";
+import { el, createSvgImage } from "../lib/dom.js";
+import { CUTE_ANIMAL_CARDS, RARE_SECRET_MEMES } from "../lib/cute-animals.js";
+import { renderSanctuarySvg } from "../lib/sanctuary-art.js";
+import {
+  REWARD_CATALOG,
+  getRankForXp,
+  getSanctuaryStage,
+  normalizeGamification,
+  refreshDailyQuests,
+  setActivePalette,
+} from "../lib/gamification.js";
 import {
   getState,
   saveState,
@@ -105,7 +115,126 @@ function renderPermissionBanner() {
   }
 }
 
+function renderSanctuaryAndVault() {
+  const lang = activeLang;
+  const gami = normalizeGamification(appState.gamification, toDateKey());
+  const rank = getRankForXp(gami.xp);
+  const stage = getSanctuaryStage(gami.xp);
+
+  const sancArt = document.getElementById("dash-sanctuary-art");
+  if (sancArt) {
+    sancArt.replaceChildren(
+      createSvgImage(renderSanctuarySvg(stage.stage, gami.activePalette), pickLocalized(stage.name, lang))
+    );
+    document.getElementById("dash-rank-pill").textContent = t("xpBadgeText", lang, {
+      level: rank.level,
+      rank: pickLocalized(rank.name, lang),
+      xp: gami.xp,
+    });
+    document.getElementById("dash-stage-label").textContent = t("sanctuaryStageLabel", lang, {
+      stage: stage.stage + 1,
+      total: stage.totalStages,
+      name: pickLocalized(stage.name, lang),
+    });
+    document.getElementById("dash-sanctuary-title").textContent = t("sanctuaryTitle", lang);
+    document.getElementById("dash-sanctuary-sub").textContent = t("sanctuaryNeverWilts", lang);
+    document.getElementById("dash-xp-fill").style.width = `${rank.progressPct}%`;
+    document.getElementById("dash-xp-meta").textContent = rank.nextLevelXp
+      ? `${gami.xp} / ${rank.nextLevelXp} XP`
+      : `${gami.xp} XP (MAX)`;
+
+    const quests = refreshDailyQuests(gami.dailyQuests, toDateKey());
+    document.getElementById("dash-quests-title").textContent = quests.claimedBonus
+      ? t("questsAllDoneBadge", lang)
+      : t("dailyQuestsTitle", lang);
+    const questRows = [
+      { done: quests.caughtWave, label: t("questCatchWave", lang) },
+      { done: quests.clearedBlocks, label: t("questClearBlocks", lang) },
+      { done: quests.completedRescue, label: t("questCompleteRescue", lang) },
+    ];
+    document.getElementById("dash-quests-list").replaceChildren(
+      ...questRows.map((q) =>
+        el("div", { className: `quest-row${q.done ? " done" : ""}` }, [
+          el("span", { textContent: q.done ? "✅" : "○" }),
+          el("span", { textContent: q.label }),
+        ])
+      )
+    );
+  }
+
+  const vaultGrid = document.getElementById("dash-vault-grid");
+  if (!vaultGrid) return;
+  const owned = new Set(gami.unlockedRewards);
+  document.getElementById("dash-vault-title").textContent = t("vaultTitle", lang);
+  document.getElementById("dash-vault-sub").textContent = t("vaultSubtitle", lang);
+  document.getElementById("dash-vault-count").textContent = t("vaultUnlockedCount", lang, {
+    owned: owned.size,
+    total: REWARD_CATALOG.length,
+  });
+
+  vaultGrid.replaceChildren();
+  for (const item of REWARD_CATALOG) {
+    const isUnlocked = owned.has(item.id);
+    const cardChildren = [];
+    if (isUnlocked) {
+      const animalSpec = CUTE_ANIMAL_CARDS.find((a) => a.id === item.id);
+      const rareSpec = RARE_SECRET_MEMES.find((r) => r.id === item.id);
+      if (animalSpec) {
+        cardChildren.push(
+          el("div", { className: "vault-item-art" }, [
+            createSvgImage(animalSpec.svg, pickLocalized(item.title, lang)),
+          ])
+        );
+      } else if (rareSpec) {
+        cardChildren.push(
+          el("div", { className: "vault-item-art" }, [
+            createSvgImage(rareSpec.svg, pickLocalized(item.title, lang)),
+          ])
+        );
+      } else {
+        cardChildren.push(el("div", { className: "vault-item-emoji", textContent: item.emoji }));
+      }
+    } else {
+      cardChildren.push(el("div", { className: "vault-item-emoji", textContent: "🔒" }));
+    }
+
+    cardChildren.push(
+      el("div", {
+        className: "vault-item-title",
+        textContent: isUnlocked ? `${item.emoji} ${pickLocalized(item.title, lang)}` : "???",
+      })
+    );
+    cardChildren.push(
+      el("div", {
+        className: "vault-item-sub",
+        textContent: isUnlocked ? pickLocalized(item.subtitle, lang) : t("paletteLocked", lang),
+      })
+    );
+
+    if (item.kind === "palette" && isUnlocked) {
+      const isActive = gami.activePalette === item.paletteId;
+      const eqBtn = el("button", {
+        type: "button",
+        className: `btn btn-sm ${isActive ? "btn-primary" : "btn-secondary"}`,
+        textContent: isActive ? `✓ ${t("paletteEquipped", lang)}` : t("paletteEquipBtn", lang),
+      });
+      eqBtn.disabled = isActive;
+      eqBtn.addEventListener("click", async () => {
+        appState = await updateState((curr) => setActivePalette(curr, item.paletteId));
+        renderSanctuaryAndVault();
+        showToast(t("savedToast", activeLang));
+      });
+      cardChildren.push(eqBtn);
+    }
+
+    vaultGrid.appendChild(
+      el("div", { className: `vault-item ${isUnlocked ? "unlocked" : "locked"}` }, cardChildren)
+    );
+  }
+}
+
 function renderOverview() {
+  renderSanctuaryAndVault();
   const lang = activeLang;
   const summary = computeResilienceSummary(appState);
 

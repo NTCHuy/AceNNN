@@ -1,3 +1,5 @@
+import { CUTE_ANIMAL_CARDS, RARE_SECRET_MEMES } from "./cute-animals.js";
+
 export const MEMES = [
   {
     id: "autopilot-caught",
@@ -306,6 +308,20 @@ export function buildMemePool(state, cache) {
 
   if (includeBuiltin) {
     pool.push(...MEMES);
+  }
+
+  const unlocked = new Set(
+    Array.isArray(state?.gamification?.unlockedRewards) ? state.gamification.unlockedRewards : []
+  );
+  for (const rare of RARE_SECRET_MEMES) {
+    if (unlocked.has(rare.id)) {
+      pool.push({ ...rare, kind: "svg", sourceId: "unlocked_rare" });
+    }
+  }
+  for (const animal of CUTE_ANIMAL_CARDS) {
+    if (unlocked.has(animal.id)) {
+      pool.push({ ...animal, kind: "svg", sourceId: "unlocked_animal" });
+    }
   }
 
   const customMemes = Array.isArray(state?.customMemes) ? state.customMemes : [];

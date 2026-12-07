@@ -2,6 +2,7 @@ import { detectDefaultLanguage } from "./i18n.js";
 import { extApi } from "./browser-api.js";
 import { DEFAULT_BLOCKLIST_SOURCES } from "./blocklist-sources.js";
 import { DEFAULT_MEME_SOURCES } from "./meme-sources.js";
+import { createDefaultGamification, normalizeGamification } from "./gamification.js";
 
 export const STORAGE_KEY = "acennn_state_v1";
 export const CACHE_STORAGE_KEY = "acennn_cache_v1";
@@ -87,6 +88,7 @@ export function createDefaultState(lang = detectDefaultLanguage()) {
       totalUrgesSurfed: 0,
       activeDays: [],
     },
+    gamification: createDefaultGamification(),
     events: [],
   };
 }
@@ -274,6 +276,7 @@ export function mergeWithDefaults(partial) {
         ? partial.stats.activeDays
         : [],
     },
+    gamification: normalizeGamification(partial.gamification),
     hobbies: Array.isArray(partial.hobbies) ? partial.hobbies : defaults.hobbies,
     events: Array.isArray(partial.events) ? partial.events.slice(-MAX_EVENTS) : [],
   };
