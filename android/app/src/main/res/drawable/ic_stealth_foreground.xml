@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist notebook card icon for Focus Note stealth mode -->
+    <path
+        android:fillColor="#FAF6EF"
+        android:pathData="M34,29 L74,29 C76.2,29 78,30.8 78,33 L78,75 C78,77.2 76.2,79 74,79 L34,79 C31.8,79 30,77.2 30,75 L30,33 C30,30.8 31.8,29 34,29 Z" />
+    <path
+        android:fillColor="#5CC995"
+        android:pathData="M42,29 L47,29 L47,79 L42,79 Z" />
+    <path
+        android:strokeColor="#4A5568"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M53,45 L69,45 M53,54 L69,54 M53,63 L64,63" />
+</vector>

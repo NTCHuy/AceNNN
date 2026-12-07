@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Build Chrome & Firefox targets
+      - name: Build Chrome, Firefox & Safari targets
         run: npm run build
 
       - name: Syntax check JavaScript files
@@ -29,3 +29,30 @@ jobs:
 
       - name: Run unit & manifest tests
         run: npm test
+
+  android-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Gradle 8.2.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.2.1"
+
+      - name: Run Android JVM unit tests & build Debug APK
+        working-directory: android
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: acennn-android-debug
+          path: android/app/build/outputs/apk/debug/*.apk

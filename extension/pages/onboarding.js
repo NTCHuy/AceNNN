@@ -3,6 +3,7 @@ import {
   requestRequiredHostPermissions,
   sendRuntimeMessage,
 } from "../lib/browser-api.js";
+import { el, createSvgImage } from "../lib/dom.js";
 import { getState, updateState } from "../lib/storage.js";
 import { HOBBY_PRESETS, IF_THEN_CONTEXTS } from "../lib/presets.js";
 import { MEMES } from "../lib/memes.js";
@@ -23,14 +24,6 @@ let selectedContext = "";
 let selectedHobbyId = "";
 let hasHostPerm = true;
 let customDrawerOpen = false;
-
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
 
 function setStep(step) {
   currentStep = Math.max(1, Math.min(4, Number(step) || 1));
@@ -57,21 +50,31 @@ function setStep(step) {
 
 function renderStep2() {
   const grid = document.getElementById("preset-grid");
-  grid.innerHTML = "";
+  grid.replaceChildren();
 
   for (const preset of HOBBY_PRESETS) {
     const isSelected = selectedHobbies.some((h) => h.id === preset.id);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "preset-btn" + (isSelected ? " selected" : "");
-    btn.innerHTML = `
-      <div class="preset-top">
-        <span class="preset-emoji">${preset.emoji}</span>
-        <span class="preset-check">${isSelected ? "✓" : ""}</span>
-      </div>
-      <span class="preset-head">${escapeHtml(pickLocalized(preset.name, activeLang))}</span>
-      <span class="preset-action">${escapeHtml(pickLocalized(preset.microAction, activeLang))}</span>
-    `;
+    const btn = el(
+      "button",
+      {
+        type: "button",
+        className: "preset-btn" + (isSelected ? " selected" : ""),
+      },
+      [
+        el("div", { className: "preset-top" }, [
+          el("span", { className: "preset-emoji", textContent: preset.emoji }),
+          el("span", { className: "preset-check", textContent: isSelected ? "✓" : "" }),
+        ]),
+        el("span", {
+          className: "preset-head",
+          textContent: pickLocalized(preset.name, activeLang),
+        }),
+        el("span", {
+          className: "preset-action",
+          textContent: pickLocalized(preset.microAction, activeLang),
+        }),
+      ]
+    );
     btn.addEventListener("click", () => {
       const idx = selectedHobbies.findIndex((h) => h.id === preset.id);
       if (idx >= 0) {
@@ -98,7 +101,7 @@ function renderStep2() {
   );
 
   const selList = document.getElementById("selected-list");
-  selList.innerHTML = "";
+  selList.replaceChildren();
   for (const h of selectedHobbies) {
     const pill = document.createElement("span");
     pill.className = "selected-pill";
@@ -130,7 +133,7 @@ function renderStep3() {
   }
 
   const ctxWrap = document.getElementById("context-cards");
-  ctxWrap.innerHTML = "";
+  ctxWrap.replaceChildren();
   for (const ctx of IF_THEN_CONTEXTS) {
     const label = pickLocalized(ctx.label, activeLang);
     const btn = document.createElement("button");
@@ -145,7 +148,7 @@ function renderStep3() {
   }
 
   const thenWrap = document.getElementById("then-cards");
-  thenWrap.innerHTML = "";
+  thenWrap.replaceChildren();
   for (const h of selectedHobbies) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -161,18 +164,31 @@ function renderStep3() {
   const activeHobby =
     selectedHobbies.find((h) => h.id === selectedHobbyId) || selectedHobbies[0];
   const preview = document.getElementById("ifthen-sentence-preview");
-  preview.innerHTML = activeHobby
-    ? `<strong>${t("ifPrefix", activeLang)}</strong> <em>${escapeHtml(
-        selectedContext
-      )}</em>, <strong>${t("thenPrefix", activeLang)}</strong> ${escapeHtml(
-        activeHobby.microAction
-      )}.`
-    : "";
+  if (activeHobby) {
+    preview.replaceChildren(
+      el("strong", { textContent: t("ifPrefix", activeLang) }),
+      " ",
+      el("em", { textContent: selectedContext }),
+      ", ",
+      el("strong", { textContent: t("thenPrefix", activeLang) }),
+      ` ${activeHobby.microAction}.`
+    );
+  } else {
+    preview.replaceChildren();
+  }
 }
 
 function renderStep4() {
   const sampleMeme = MEMES[0];
-  document.getElementById("mini-meme-svg").innerHTML = sampleMeme.svg;
+  document
+    .getElementById("mini-meme-svg")
+    .replaceChildren(
+      createSvgImage(
+        sampleMeme.svg,
+        pickLocalized(sampleMeme.headline, activeLang),
+        "mini-meme-img"
+      )
+    );
   document.getElementById("mini-meme-title").textContent = pickLocalized(
     sampleMeme.headline,
     activeLang

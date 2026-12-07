@@ -1,4 +1,5 @@
 import { extApi, sendRuntimeMessage } from "../lib/browser-api.js";
+import { el, createSvgImage } from "../lib/dom.js";
 import {
   getState,
   getCache,
@@ -34,14 +35,6 @@ let breathingSecondsLeft = 60;
 let cooldownInterval = null;
 let cooldownSecondsLeft = 600;
 
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
 function localizeHobbyIfPreview(hobby) {
   if (!hobby || activeLang === appState?.language) return hobby;
   const preset = HOBBY_PRESETS.find((p) => p.id === hobby.id);
@@ -69,7 +62,7 @@ function getActiveHobby() {
 function renderMeme() {
   document.getElementById("meme-tag").textContent = pickLocalized(currentMeme.tag, activeLang);
   const artEl = document.getElementById("meme-svg");
-  artEl.innerHTML = "";
+  artEl.replaceChildren();
 
   if (currentMeme.kind === "image" && currentMeme.imageUrl) {
     const img = document.createElement("img");
@@ -88,7 +81,8 @@ function renderMeme() {
     box.textContent = `✨ ${pickLocalized(currentMeme.headline, activeLang)}`;
     artEl.appendChild(box);
   } else {
-    artEl.innerHTML = currentMeme.svg || MEMES[0].svg;
+    const alt = pickLocalized(currentMeme.headline, activeLang) || "AceNNN Meme";
+    artEl.appendChild(createSvgImage(currentMeme.svg || MEMES[0].svg, alt, "meme-img"));
   }
 
   document.getElementById("meme-headline").textContent = pickLocalized(
@@ -120,9 +114,12 @@ function renderHobby() {
       if (matchedCtx) ctxText = pickLocalized(matchedCtx.label, activeLang);
     }
     ifBox.classList.remove("hidden");
-    ifBox.innerHTML = `${t("ifPrefix", activeLang)} <em>${escapeHtml(
-      ctxText
-    )}</em> → <strong>${escapeHtml(planHobby.microAction)}</strong>`;
+    ifBox.replaceChildren(
+      `${t("ifPrefix", activeLang)} `,
+      el("em", { textContent: ctxText }),
+      " → ",
+      el("strong", { textContent: planHobby.microAction })
+    );
   } else {
     ifBox.classList.add("hidden");
   }
@@ -133,7 +130,7 @@ function renderHobby() {
 
 function renderTriggers() {
   const container = document.getElementById("trigger-chips");
-  container.innerHTML = "";
+  container.replaceChildren();
 
   for (const tag of TRIGGER_TAGS) {
     const btn = document.createElement("button");

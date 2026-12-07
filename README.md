@@ -16,7 +16,7 @@ Zero accounts. Zero central servers. Zero tracking. Zero fragile "Day 0" guilt r
 Pick your browser or mobile platform below (click any tab to expand):
 
 > **Quick jump:**
-> [🌐 Chrome / Brave / Edge](#tab-chrome) · [🦊 Firefox Desktop](#tab-firefox) · [📱 Firefox Android](#tab-firefox-android) · [🤖 Android Chromium](#tab-android-chromium) · [🍎 iOS (Orion & Safari)](#tab-ios)
+> [🌐 Chrome / Brave / Edge](#tab-chrome) · [🦊 Firefox Desktop](#tab-firefox) · [📱 Firefox Android](#tab-firefox-android) · [🤖 Android Chromium](#tab-android-chromium) · [⚡ Android Panic App (APK)](#tab-android-apk) · [🍎 iOS (Orion & Safari)](#tab-ios)
 
 <a id="tab-chrome"></a>
 <details open>
@@ -81,6 +81,27 @@ Chromium-based Android browsers with extension support run the same Manifest V3 
 
 </details>
 
+<a id="tab-android-apk"></a>
+<details>
+<summary><strong>⚡ Android Panic Rescue App (Native APK — Hardware Panic Shortcut)</strong></summary>
+
+Need an instant hardware Panic Button outside the browser (anywhere on your phone)? Install the native Kotlin/Compose **AceNNN Android** app in [`android/`](android/):
+
+- **Hardware Shortcuts (everywhere on your phone):** Press **Vol Up + Vol Down** together (or switch to **3× Vol Down** in settings). Single volume taps keep working normally.
+- **Extra 1-Tap Triggers:** **Quick Settings Tile** (*"Focus Reset"*), **Home Widget**, and a bindable **Side Key / Double-Tap Power** shortcut activity (*"Focus Reset"*).
+- **Instant Pattern Interrupt (<100ms):** Pauses playing video/audio via transient `AudioFocus`, fires a double tactile vibration, sends the triggering app to background, and shows a centered meme + 30s micro-action + optional **Open Hobby App** launcher button.
+- **Stealth & Privacy:** Switchable launcher icon/name (**AceNNN** ↔ **Focus Note**), `excludeFromRecents="true"`, `FLAG_SECURE` toggle, and `canRetrieveWindowContent="false"` (physically cannot read screen text).
+- **100% Compatible Backups:** Import/export the same `acennn_state_v1` JSON file with the desktop/mobile Browser Extension.
+
+#### Install Steps
+1. Download **`acennn-android-v*.apk`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (or build locally with Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`).
+2. Install the APK on your Android 8.0+ phone.
+3. Follow the 4-step Onboarding wizard:
+   - **Android 13+ Sideload Note:** If *Accessibility* shows *"Restricted setting"*, tap **Open App Info** → **⋮ (top-right)** → **Allow restricted settings** → return and enable **AceNNN Focus Shortcut**.
+4. Test **Vol Up + Vol Down** directly inside Onboarding Step 4!
+
+</details>
+
 <a id="tab-ios"></a>
 <details>
 <summary><strong>🍎 iOS &amp; iPadOS (Orion Browser &amp; Safari Web Extension)</strong></summary>
@@ -110,6 +131,7 @@ Chromium-based Android browsers with extension support run the same Manifest V3 
 | **Firefox (Desktop 140+)** | `dist/firefox/` | Up to 5,000 dynamic rules | Yes | Click **Enable Site Access** once |
 | **Firefox for Android (142+)** | `dist/firefox/` | Up to 5,000 (`gecko_android`) | Yes | Mobile rule budget & touch UI |
 | **Lemur / Quetta / Edge (Android)** | `dist/chrome/` | Chromium DNR | Yes | Sideload `.zip` in Developer mode |
+| **Native Android Panic App (APK)** | `android/` | System-wide Hardware Panic | Native Compose | Vol Up+Down / Quick Tile / Stealth Icon |
 | **Orion Browser (iOS)** | `dist/chrome/` or `.xpi` | WebKit DNR compatibility | Yes | Install archive in Orion settings |
 | **Safari (iOS / macOS)** | `dist/safari/` | Safari Web Extension MV3 | Yes | Convert via `xcrun safari-web-extension-converter` |
 

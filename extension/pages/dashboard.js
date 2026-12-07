@@ -3,6 +3,7 @@ import {
   requestRequiredHostPermissions,
   sendRuntimeMessage,
 } from "../lib/browser-api.js";
+import { el } from "../lib/dom.js";
 import {
   getState,
   saveState,
@@ -56,7 +57,7 @@ function setActiveTab(tabName) {
 }
 
 function populateHourSelect(selectEl) {
-  selectEl.innerHTML = "";
+  selectEl.replaceChildren();
   for (let h = 0; h < 24; h += 1) {
     const opt = document.createElement("option");
     opt.value = String(h);
@@ -66,17 +67,17 @@ function populateHourSelect(selectEl) {
 }
 
 function populateIntervalSelect(selectEl, lang, selectedVal) {
-  selectEl.innerHTML = "";
+  selectEl.replaceChildren();
   const opts = [
     { val: 24, label: t("hours24", lang) },
     { val: 72, label: t("hours72", lang) },
     { val: 168, label: t("hours168", lang) },
   ];
   for (const o of opts) {
-    const el = document.createElement("option");
-    el.value = String(o.val);
-    el.textContent = o.label;
-    selectEl.appendChild(el);
+    const optEl = document.createElement("option");
+    optEl.value = String(o.val);
+    optEl.textContent = o.label;
+    selectEl.appendChild(optEl);
   }
   selectEl.value = String(selectedVal || 24);
 }
@@ -89,14 +90,6 @@ function formatSyncTime(iso, lang) {
   } catch {
     return t("neverSynced", lang);
   }
-}
-
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 function renderPermissionBanner() {
@@ -122,17 +115,36 @@ function renderOverview() {
   document.getElementById("m-days").textContent = String(summary.activeResilientDays);
 
   const renderEmpty = (container) => {
-    container.innerHTML = `<div class="empty-state-box"><p class="muted" style="margin:0;">${t(
-      "noDataYet",
-      lang
-    )}</p><a class="btn btn-secondary btn-sm" href="redirect.html?preview=1" target="_blank">${t(
-      "emptyTryReset",
-      lang
-    )}</a></div>`;
+    container.replaceChildren(
+      el("div", { className: "empty-state-box" }, [
+        el("p", {
+          className: "muted",
+          style: { margin: "0" },
+          textContent: t("noDataYet", lang),
+        }),
+        el("a", {
+          className: "btn btn-secondary btn-sm",
+          href: "redirect.html?preview=1",
+          target: "_blank",
+          textContent: t("emptyTryReset", lang),
+        }),
+      ])
+    );
   };
 
+  const renderBarRow = (label, count, pct) =>
+    el("div", {}, [
+      el("div", { className: "bar-item-head" }, [
+        el("span", { textContent: label }),
+        el("strong", { textContent: String(count) }),
+      ]),
+      el("div", { className: "bar-track" }, [
+        el("div", { className: "bar-fill", style: { width: `${pct}%` } }),
+      ]),
+    ]);
+
   const triggerEl = document.getElementById("trigger-chart");
-  triggerEl.innerHTML = "";
+  triggerEl.replaceChildren();
   const triggerEntries = Object.entries(summary.triggerCounts).sort((a, b) => b[1] - a[1]);
   if (triggerEntries.length === 0) {
     renderEmpty(triggerEl);
@@ -142,16 +154,12 @@ function renderOverview() {
       const meta = TRIGGER_TAGS.find((x) => x.key === key);
       const label = meta ? `${meta.emoji} ${pickLocalized(meta.label, lang)}` : key;
       const pct = Math.round((count / maxVal) * 100);
-      triggerEl.innerHTML += `
-        <div>
-          <div class="bar-item-head"><span>${label}</span><strong>${count}</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-        </div>`;
+      triggerEl.appendChild(renderBarRow(label, count, pct));
     }
   }
 
   const todEl = document.getElementById("tod-chart");
-  todEl.innerHTML = "";
+  todEl.replaceChildren();
   const b = summary.timeBuckets;
   const totalTod = b.morning + b.afternoon + b.evening + b.night;
   if (totalTod === 0) {
@@ -166,11 +174,7 @@ function renderOverview() {
     const maxB = Math.max(1, ...rows.map((r) => r.val));
     for (const row of rows) {
       const pct = Math.round((row.val / maxB) * 100);
-      todEl.innerHTML += `
-        <div>
-          <div class="bar-item-head"><span>${row.label}</span><strong>${row.val}</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
-        </div>`;
+      todEl.appendChild(renderBarRow(row.label, row.val, pct));
     }
   }
 }
@@ -178,21 +182,22 @@ function renderOverview() {
 function renderHobbies() {
   const lang = activeLang;
   const listEl = document.getElementById("hobby-list");
-  listEl.innerHTML = "";
+  listEl.replaceChildren();
 
   for (const hobby of appState.hobbies) {
     const row = document.createElement("div");
     row.className = "hobby-row";
 
-    const main = document.createElement("div");
-    main.className = "hobby-row-main";
-    main.innerHTML = `
-      <span class="hobby-row-emoji">${hobby.emoji || "✨"}</span>
-      <div>
-        <div class="hobby-row-name">${escapeHtml(hobby.name)} <span class="pill">+${hobby.completions || 0}</span></div>
-        <div class="hobby-row-micro">${escapeHtml(hobby.microAction)}</div>
-      </div>
-    `;
+    const main = el("div", { className: "hobby-row-main" }, [
+      el("span", { className: "hobby-row-emoji", textContent: hobby.emoji || "✨" }),
+      el("div", {}, [
+        el("div", { className: "hobby-row-name" }, [
+          `${hobby.name} `,
+          el("span", { className: "pill", textContent: `+${hobby.completions || 0}` }),
+        ]),
+        el("div", { className: "hobby-row-micro", textContent: hobby.microAction }),
+      ]),
+    ]);
 
     const rm = document.createElement("button");
     rm.type = "button";
@@ -214,7 +219,7 @@ function renderHobbies() {
 
   document.getElementById("dash-if-input").value = appState.ifThenPlan?.triggerContext || "";
   const thenSel = document.getElementById("dash-then-select");
-  thenSel.innerHTML = "";
+  thenSel.replaceChildren();
   for (const h of appState.hobbies) {
     const opt = document.createElement("option");
     opt.value = h.id;
@@ -227,25 +232,29 @@ function renderHobbies() {
 }
 
 function renderSourceList({ container, sources, statuses, lang, onToggle, onRemove }) {
-  container.innerHTML = "";
+  container.replaceChildren();
   for (const src of sources) {
     const row = document.createElement("div");
     row.className = "source-row";
 
     const st = statuses?.[src.id];
-    let badgeHtml = "";
+    const nameChildren = [src.name];
     if (st) {
-      badgeHtml = st.ok
-        ? `<span class="badge-ok">${st.count}</span>`
-        : `<span class="badge-err">${t("syncError", lang)} (${st.count || 0})</span>`;
+      nameChildren.push(" ");
+      nameChildren.push(
+        st.ok
+          ? el("span", { className: "badge-ok", textContent: String(st.count) })
+          : el("span", {
+              className: "badge-err",
+              textContent: `${t("syncError", lang)} (${st.count || 0})`,
+            })
+      );
     }
 
-    const info = document.createElement("div");
-    info.className = "source-info";
-    info.innerHTML = `
-      <div class="source-name">${escapeHtml(src.name)} ${badgeHtml}</div>
-      <div class="source-url">${escapeHtml(src.url)}</div>
-    `;
+    const info = el("div", { className: "source-info" }, [
+      el("div", { className: "source-name" }, nameChildren),
+      el("div", { className: "source-url", textContent: src.url }),
+    ]);
 
     const actions = document.createElement("div");
     actions.className = "source-actions";
@@ -335,22 +344,21 @@ function renderMemesTab() {
   });
 
   const customList = document.getElementById("custom-memes-list");
-  customList.innerHTML = "";
+  customList.replaceChildren();
   for (const cm of appState.customMemes || []) {
     const row = document.createElement("div");
     row.className = "hobby-row";
-    const visualHtml = cm.imageDataUrl
-      ? `<img class="custom-meme-thumb" src="${cm.imageDataUrl}" alt="" />`
-      : `<span class="hobby-row-emoji">💬</span>`;
-    row.innerHTML = `
-      <div class="hobby-row-main">
-        ${visualHtml}
-        <div>
-          <div class="hobby-row-name">${escapeHtml(cm.headline)}</div>
-          <div class="hobby-row-micro">${escapeHtml(cm.punchline || "")}</div>
-        </div>
-      </div>
-    `;
+    const visualNode = cm.imageDataUrl
+      ? el("img", { className: "custom-meme-thumb", src: cm.imageDataUrl, alt: "" })
+      : el("span", { className: "hobby-row-emoji", textContent: "💬" });
+    const main = el("div", { className: "hobby-row-main" }, [
+      visualNode,
+      el("div", {}, [
+        el("div", { className: "hobby-row-name", textContent: cm.headline }),
+        el("div", { className: "hobby-row-micro", textContent: cm.punchline || "" }),
+      ]),
+    ]);
+    row.appendChild(main);
     const rm = document.createElement("button");
     rm.type = "button";
     rm.className = "btn btn-ghost btn-sm";
@@ -429,7 +437,7 @@ function renderProtection() {
   );
 
   const list = document.getElementById("domain-list");
-  list.innerHTML = "";
+  list.replaceChildren();
   for (const domain of appState.settings.customDomains || []) {
     const chip = document.createElement("span");
     chip.className = "domain-chip";

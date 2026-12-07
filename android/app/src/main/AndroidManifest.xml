@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Only used if the user explicitly turns on Online SFW Meme Feeds -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Gentle pattern-interrupt haptic feedback when Panic triggers -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Optional fallback on MIUI/OneUI for background activity launch from AccessibilityService -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Privacy-safe app discovery for optional Hobby App Launcher (scoped launcher query only) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".AceApplication"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.AceNNN">
+
+        <!-- Main Setup & Dashboard UI (Launcher entry handled via activity-aliases below) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.AceNNN" />
+
+        <!-- Default Launcher Alias: AceNNN -->
+        <activity-alias
+            android:name=".LauncherDefaultAlias"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Stealth Launcher Alias: Focus Note -->
+        <activity-alias
+            android:name=".LauncherStealthAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_stealth"
+            android:label="@string/app_name_stealth"
+            android:roundIcon="@mipmap/ic_launcher_stealth_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Fullscreen Instant Panic Rescue Screen (hidden from Recent Apps) -->
+        <activity
+            android:name=".PanicRescueActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:taskAffinity="org.acennn.android.rescue"
+            android:theme="@style/Theme.AceNNN.Rescue"
+            android:turnScreenOn="true" />
+
+        <!-- Transparent 1-Tap Shortcut Activity (Bindable to Side Key / Power Double-Tap / Quick Tap / Widget) -->
+        <activity
+            android:name=".PanicLauncherActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_stealth"
+            android:label="@string/shortcut_panic_label"
+            android:noHistory="true"
+            android:theme="@style/Theme.AceNNN.Transparent">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+            </intent-filter>
+        </activity>
+
+        <!-- Hardware Volume Shortcut Listener (Zero screen-content access) -->
+        <service
+            android:name=".service.PanicAccessibilityService"
+            android:exported="false"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- Quick Settings Tile ("Focus Reset") -->
+        <service
+            android:name=".service.PanicTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_reset"
+            android:label="@string/tile_panic_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Discreet 1-Tap Home Screen Widget -->
+        <receiver
+            android:name=".widget.PanicWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_panic_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/panic_widget_info" />
+        </receiver>
+    </application>
+</manifest>

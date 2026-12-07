@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AceNNN</string>
+    <string name="app_name_stealth">Focus Note</string>
+    <string name="shortcut_panic_label">Focus Reset</string>
+    <string name="tile_panic_label">Focus Reset</string>
+    <string name="widget_panic_label">Focus Reset</string>
+    <string name="widget_panic_sub">30s calm breath</string>
+    <string name="widget_panic_description">Discreet 1-tap Focus Reset shortcut to start a 30-second positive reset.</string>
+    <string name="accessibility_service_label">AceNNN Focus Shortcut</string>
+    <string name="accessibility_service_description">Listens strictly for your chosen Volume-key Focus Reset shortcut (Vol Up + Vol Down or 3x Vol Down). Cannot read screen text, passwords, or notifications.</string>
+</resources>

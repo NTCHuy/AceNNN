@@ -1,0 +1,171 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { validateImportPayload } from "../extension/lib/storage.js";
+
+const ANDROID_DIR = path.resolve("android");
+const APP_DIR = path.join(ANDROID_DIR, "app");
+const RES_DIR = path.join(APP_DIR, "src/main/res");
+
+describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
+  it("contains Gradle scaffold, AndroidManifest, and resource configs", () => {
+    const requiredFiles = [
+      "settings.gradle.kts",
+      "build.gradle.kts",
+      "gradle.properties",
+      "gradle/wrapper/gradle-wrapper.properties",
+      "app/build.gradle.kts",
+      "app/proguard-rules.pro",
+      "app/src/main/AndroidManifest.xml",
+      "app/src/main/res/xml/accessibility_service_config.xml",
+      "app/src/main/res/xml/panic_widget_info.xml",
+      "app/src/main/res/layout/widget_panic.xml",
+      "app/src/main/res/values/strings.xml",
+      "app/src/main/res/values/themes.xml",
+      "app/src/main/res/values/colors.xml",
+    ];
+
+    for (const rel of requiredFiles) {
+      assert.ok(
+        fs.existsSync(path.join(ANDROID_DIR, rel)),
+        `Missing Android project file: android/${rel}`
+      );
+    }
+  });
+
+  it("enforces strict privacy & stealth properties in AndroidManifest and accessibility XML", () => {
+    const manifest = fs.readFileSync(
+      path.join(APP_DIR, "src/main/AndroidManifest.xml"),
+      "utf8"
+    );
+    const a11yXml = fs.readFileSync(
+      path.join(RES_DIR, "xml/accessibility_service_config.xml"),
+      "utf8"
+    );
+
+    assert.equal(
+      manifest.includes("android.permission.QUERY_ALL_PACKAGES"),
+      false,
+      "Must not request broad QUERY_ALL_PACKAGES permission"
+    );
+    assert.ok(manifest.includes('android:name=".LauncherDefaultAlias"'));
+    assert.ok(manifest.includes('android:name=".LauncherStealthAlias"'));
+    assert.ok(manifest.includes('android:name=".PanicRescueActivity"'));
+    assert.ok(manifest.includes('android:excludeFromRecents="true"'));
+    assert.ok(manifest.includes('android:name=".PanicLauncherActivity"'));
+    assert.ok(manifest.includes("android.permission.BIND_ACCESSIBILITY_SERVICE"));
+    assert.ok(manifest.includes("android.permission.BIND_QUICK_SETTINGS_TILE"));
+    assert.ok(manifest.includes("android.appwidget.action.APPWIDGET_UPDATE"));
+
+    assert.ok(
+      a11yXml.includes('android:canRetrieveWindowContent="false"'),
+      "Accessibility service must forbid reading screen content"
+    );
+    assert.ok(a11yXml.includes('android:canRequestFilterKeyEvents="true"'));
+    assert.ok(a11yXml.includes("flagRequestFilterKeyEvents"));
+  });
+
+  it("ensures every @drawable, @mipmap, @xml, @layout, and @style reference exists", () => {
+    const manifest = fs.readFileSync(
+      path.join(APP_DIR, "src/main/AndroidManifest.xml"),
+      "utf8"
+    );
+    const refs = [...manifest.matchAll(/@(drawable|mipmap|xml|layout)\/([a-z0-9_]+)/g)];
+    for (const [, kind, name] of refs) {
+      const folder = kind === "mipmap" ? "mipmap-anydpi-v26" : kind;
+      assert.ok(
+        fs.existsSync(path.join(RES_DIR, folder, `${name}.xml`)),
+        `Missing resource referenced in manifest: @${kind}/${name}`
+      );
+    }
+
+    const stringsXml = fs.readFileSync(path.join(RES_DIR, "values/strings.xml"), "utf8");
+    const stringRefs = [...manifest.matchAll(/@string\/([a-z0-9_]+)/g)];
+    for (const [, key] of stringRefs) {
+      assert.ok(
+        stringsXml.includes(`name="${key}"`),
+        `Missing string key referenced in manifest: ${key}`
+      );
+    }
+  });
+
+  it("ensures Gradle build versions match compileSdk 34 compatibility guardrails", () => {
+    const appGradle = fs.readFileSync(path.join(APP_DIR, "build.gradle.kts"), "utf8");
+    assert.ok(appGradle.includes("compileSdk = 34"));
+    assert.ok(appGradle.includes('kotlinCompilerExtensionVersion = "1.5.14"'));
+    assert.ok(appGradle.includes("androidx.compose:compose-bom:2024.05.00"));
+    assert.ok(appGradle.includes("androidx.core:core-ktx:1.13.1"));
+    assert.ok(appGradle.includes("androidx.activity:activity-compose:1.9.0"));
+  });
+
+  it("ensures all Kotlin sources & test files exist cleanly with zero personal paths", () => {
+    const ktFiles = [];
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith(".kt")) ktFiles.push(full);
+      }
+    };
+    walk(path.join(APP_DIR, "src"));
+    assert.ok(ktFiles.length >= 16, `Expected >= 16 Kotlin files, found ${ktFiles.length}`);
+
+    for (const file of ktFiles) {
+      const content = fs.readFileSync(file, "utf8");
+      assert.equal(
+        /\/home\/|\/Users\/|\.gemini/.test(content),
+        false,
+        `Personal path found in ${path.relative(ANDROID_DIR, file)}`
+      );
+    }
+  });
+
+  it("exports JSON backup format accepted directly by extension validateImportPayload", () => {
+    const androidExportedSample = {
+      version: "0.2.0",
+      language: "vi",
+      theme: "dark",
+      onboardingCompleted: true,
+      hobbies: [
+        {
+          id: "language",
+          emoji: "🗣️",
+          name: "Luyện ngoại ngữ",
+          microAction: "Nói to 3 câu",
+          completions: 3,
+          linkedAppPackage: "com.duolingo",
+          linkedAppLabel: "Duolingo",
+        },
+      ],
+      ifThenPlan: {
+        triggerContext: "khuya bấm điện thoại",
+        hobbyId: "language",
+      },
+      settings: {
+        memeSync: { enabled: false, includeBuiltin: true, autoSyncHours: 24, sources: [] },
+        strictWindow: { enabled: false, startHour: 22, endHour: 6 },
+        pauseCooldownSeconds: 15,
+        pauseDurationMinutes: 15,
+      },
+      customMemes: [],
+      stats: {
+        totalRedirects: 4,
+        totalActionsDone: 3,
+        totalUrgesSurfed: 1,
+        activeDays: ["2026-12-07"],
+      },
+      events: [],
+      androidSettings: {
+        triggerMode: "VOLUME_COMBO",
+        stealthIconEnabled: true,
+      },
+    };
+
+    const res = validateImportPayload(androidExportedSample);
+    assert.equal(res.valid, true, res.error || "");
+    assert.equal(res.data.language, "vi");
+    assert.equal(res.data.hobbies[0].linkedAppPackage, "com.duolingo");
+    assert.equal(res.data.stats.totalRedirects, 4);
+  });
+});

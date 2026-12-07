@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="warm_canvas">#FAF6EF</color>
+    <color name="warm_dusk">#131110</color>
+    <color name="accent_green">#2A855E</color>
+    <color name="stealth_slate">#2B333E</color>
+</resources>

@@ -106,4 +106,25 @@ describe("Manifest V3 & Static Blocklist Integrity", () => {
     assert.equal(safariManifest.options_page, undefined);
     assert.equal(safariManifest.browser_specific_settings, undefined);
   });
+
+  it("contains zero unsafe innerHTML/outerHTML/insertAdjacentHTML usages in extension JS", () => {
+    const jsFiles = [];
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith(".js")) jsFiles.push(full);
+      }
+    };
+    walk(EXT_DIR);
+
+    for (const file of jsFiles) {
+      const content = fs.readFileSync(file, "utf8");
+      assert.equal(
+        /\b(innerHTML|outerHTML|insertAdjacentHTML)\b/.test(content),
+        false,
+        `Unsafe HTML sink found in ${path.relative(EXT_DIR, file)}`
+      );
+    }
+  });
 });
