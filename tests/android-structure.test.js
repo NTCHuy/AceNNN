@@ -55,6 +55,10 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
     assert.ok(manifest.includes('android:excludeFromRecents="true"'));
     assert.ok(manifest.includes('android:name=".PanicLauncherActivity"'));
     assert.ok(manifest.includes("android.permission.BIND_ACCESSIBILITY_SERVICE"));
+    assert.ok(manifest.includes('android:stopWithTask="false"'));
+    assert.ok(manifest.includes('android:foregroundServiceType="specialUse"'));
+    assert.ok(manifest.includes("android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"));
+    assert.ok(manifest.includes("android.permission.FOREGROUND_SERVICE_SPECIAL_USE"));
     assert.ok(manifest.includes("android.permission.BIND_QUICK_SETTINGS_TILE"));
     assert.ok(manifest.includes("android.appwidget.action.APPWIDGET_UPDATE"));
 

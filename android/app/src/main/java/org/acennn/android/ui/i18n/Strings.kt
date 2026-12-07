@@ -209,6 +209,14 @@ data class AceStrings(
     val paletteEquipBtn: String,
     val paletteLocked: String,
     val cuteScienceNote: String,
+    // Accessibility keep-alive & battery optimization
+    val panicMalfunctioningTitle: String,
+    val panicMalfunctioningDesc: String,
+    val batteryUnrestrictedBtn: String,
+    val batteryOkBadge: String,
+    val keepAliveTitle: String,
+    val keepAliveDesc: String,
+    val reopenAccessBtn: String,
 )
 
 fun stringsFor(lang: String): AceStrings {
@@ -417,6 +425,13 @@ private val EN_STRINGS = AceStrings(
     paletteEquipBtn = "Equip",
     paletteLocked = "Mystery Drop",
     cuteScienceNote = "Cute imagery promotes gentle attentional focus (Nittono et al., 2012).",
+    panicMalfunctioningTitle = "Shortcut Stopped by Android Battery Saver",
+    panicMalfunctioningDesc = "Android marked 'AceNNN Focus Shortcut' as malfunctioning when the app was closed. 1) Tap 'Battery: Unrestricted' below, 2) Open Accessibility Settings and toggle AceNNN Focus Shortcut OFF then ON.",
+    batteryUnrestrictedBtn = "Set Battery: Unrestricted",
+    batteryOkBadge = "Battery: Unrestricted",
+    keepAliveTitle = "Keep Shortcut Alive After Closing App",
+    keepAliveDesc = "• Set Battery to Unrestricted so swiping AceNNN from Recent Apps does not kill the service.\n• On Xiaomi / Oppo / Vivo / Samsung: enable Auto-start or lock AceNNN in Recent Apps.",
+    reopenAccessBtn = "Re-toggle in Accessibility",
 )
 
 private val VI_STRINGS = AceStrings(
@@ -621,4 +636,11 @@ private val VI_STRINGS = AceStrings(
     paletteEquipBtn = "Dùng",
     paletteLocked = "Rương quà",
     cuteScienceNote = "Hình ảnh dễ thương giúp tăng tập trung có chủ đích (Nittono et al., 2012).",
+    panicMalfunctioningTitle = "Phím Tắt Bị Trình Tiết Kiệm Pin Dừng",
+    panicMalfunctioningDesc = "Android báo 'Dịch vụ đang gặp trục trặc' vì đã đóng tiến trình khi bạn vuốt tắt app. 1) Bấm 'Pin: Không hạn chế' bên dưới, 2) Mở Cài đặt Trợ năng rồi TẮT và BẬT lại 'AceNNN Focus Shortcut'.",
+    batteryUnrestrictedBtn = "Pin: Không hạn chế",
+    batteryOkBadge = "Pin: Không hạn chế",
+    keepAliveTitle = "Giữ Phím Tắt Chạy Ngầm Khi Đóng App",
+    keepAliveDesc = "• Đặt Pin thành 'Không hạn chế' để việc vuốt tắt app khỏi Đa nhiệm không làm chết dịch vụ.\n• Trên Xiaomi / Oppo / Vivo / Samsung: bật Tự khởi chạy (Autostart) hoặc khóa app trong Đa nhiệm.",
+    reopenAccessBtn = "Bật lại trong Trợ năng",
 )

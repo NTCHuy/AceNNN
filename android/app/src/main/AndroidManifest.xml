@@ -7,6 +7,11 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Optional fallback on MIUI/OneUI for background activity launch from AccessibilityService -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Keeps the local Volume-key AccessibilityService alive when user swipes UI from Recent Apps -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Allows 1-tap prompt to set Battery to Unrestricted so OEMs do not mark Accessibility as malfunctioning -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Privacy-safe app discovery for optional Hobby App Launcher (scoped launcher query only) -->
     <queries>
@@ -90,15 +95,20 @@
         <!-- Hardware Volume Shortcut Listener (Zero screen-content access) -->
         <service
             android:name=".service.PanicAccessibilityService"
-            android:exported="false"
+            android:exported="true"
+            android:foregroundServiceType="specialUse"
             android:label="@string/accessibility_service_label"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:stopWithTask="false">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service_config" />
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the local hardware Volume-key Focus Reset AccessibilityService active after the app UI is closed from Recent Apps." />
         </service>
 
         <!-- Quick Settings Tile ("Focus Reset") -->

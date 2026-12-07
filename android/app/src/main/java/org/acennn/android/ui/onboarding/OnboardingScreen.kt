@@ -3,6 +3,7 @@ package org.acennn.android.ui.onboarding
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -57,6 +58,7 @@ import org.acennn.android.data.Hobby
 import org.acennn.android.data.IF_THEN_CONTEXTS
 import org.acennn.android.data.IfThenPlan
 import org.acennn.android.panic.PanicTestBus
+import org.acennn.android.service.AccessibilityServiceHealth
 import org.acennn.android.service.PanicAccessibilityService
 import org.acennn.android.ui.i18n.AceStrings
 import java.util.UUID
@@ -84,6 +86,30 @@ fun openOverlaySettings(context: Context) {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     runCatching { context.startActivity(intent) }
+}
+
+fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+    return runCatching {
+        val pm = context.getSystemService(PowerManager::class.java)
+        pm?.isIgnoringBatteryOptimizations(context.packageName) == true
+    }.getOrDefault(false)
+}
+
+fun openBatteryOptimizationSettings(context: Context) {
+    val directIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+        data = Uri.parse("package:${context.packageName}")
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val openedDirect = runCatching { context.startActivity(directIntent) }.isSuccess
+    if (!openedDirect) {
+        val listIntent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val openedList = runCatching { context.startActivity(listIntent) }.isSuccess
+        if (!openedList) {
+            openAppInfoSettings(context)
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -413,11 +439,12 @@ private fun OnboardingStep4PanicSetup(strings: AceStrings) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val runningFlow by PanicAccessibilityService.isRunning.collectAsState()
-    var serviceEnabled by remember { mutableStateOf(PanicAccessibilityService.isServiceEnabled(context)) }
+    var serviceHealth by remember { mutableStateOf(PanicAccessibilityService.getServiceHealth(context)) }
+    var batteryOk by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
     var testSuccess by remember { mutableStateOf(false) }
 
     LaunchedEffect(runningFlow) {
-        serviceEnabled = runningFlow || PanicAccessibilityService.isServiceEnabled(context)
+        serviceHealth = PanicAccessibilityService.getServiceHealth(context)
     }
 
     LaunchedEffect(Unit) {
@@ -430,7 +457,8 @@ private fun OnboardingStep4PanicSetup(strings: AceStrings) {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                serviceEnabled = PanicAccessibilityService.isServiceEnabled(context)
+                serviceHealth = PanicAccessibilityService.getServiceHealth(context)
+                batteryOk = isIgnoringBatteryOptimizations(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -446,15 +474,27 @@ private fun OnboardingStep4PanicSetup(strings: AceStrings) {
 
         Card(
             colors = CardDefaults.cardColors(
-                containerColor = if (serviceEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                containerColor = when (serviceHealth) {
+                    AccessibilityServiceHealth.ACTIVE -> MaterialTheme.colorScheme.primaryContainer
+                    AccessibilityServiceHealth.MALFUNCTIONING -> MaterialTheme.colorScheme.errorContainer
+                    AccessibilityServiceHealth.DISABLED -> MaterialTheme.colorScheme.secondaryContainer
+                },
             ),
             shape = RoundedCornerShape(18.dp),
         ) {
-            Text(
-                text = if (serviceEnabled) "✅ ${strings.obAccessActive}" else "⚠️ ${strings.obAccessMissing}",
-                modifier = Modifier.padding(14.dp),
-                fontWeight = FontWeight.Bold,
-            )
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = when (serviceHealth) {
+                        AccessibilityServiceHealth.ACTIVE -> "✅ ${strings.obAccessActive}"
+                        AccessibilityServiceHealth.MALFUNCTIONING -> "⚠️ ${strings.panicMalfunctioningTitle}"
+                        AccessibilityServiceHealth.DISABLED -> "⚠️ ${strings.obAccessMissing}"
+                    },
+                    fontWeight = FontWeight.Bold,
+                )
+                if (serviceHealth == AccessibilityServiceHealth.MALFUNCTIONING) {
+                    Text(strings.panicMalfunctioningDesc, style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
 
         Card(shape = RoundedCornerShape(18.dp)) {
@@ -474,6 +514,21 @@ private fun OnboardingStep4PanicSetup(strings: AceStrings) {
                     Button(onClick = { openAccessibilitySettings(context) }, modifier = Modifier.weight(1f)) {
                         Text(strings.obOpenAccessBtn, style = MaterialTheme.typography.labelMedium)
                     }
+                }
+                if (!batteryOk) {
+                    FilledTonalButton(
+                        onClick = { openBatteryOptimizationSettings(context) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("🔋 ${strings.batteryUnrestrictedBtn}", style = MaterialTheme.typography.labelMedium)
+                    }
+                } else {
+                    Text(
+                        text = "✅ ${strings.batteryOkBadge}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
                 TextButton(onClick = { openOverlaySettings(context) }) {
                     Text(strings.obOverlayBtn, style = MaterialTheme.typography.labelSmall)

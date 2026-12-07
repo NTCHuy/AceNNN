@@ -91,14 +91,17 @@ import org.acennn.android.data.toDateKey
 import org.acennn.android.data.validateAndParseImportJson
 import org.acennn.android.panic.PanicCoordinator
 import org.acennn.android.panic.PanicTestBus
+import org.acennn.android.service.AccessibilityServiceHealth
 import org.acennn.android.service.PanicAccessibilityService
 import org.acennn.android.stealth.StealthIconManager
 import org.acennn.android.ui.components.CuteRewardArt
 import org.acennn.android.ui.components.HobbyAppPickerDialog
 import org.acennn.android.ui.components.LivingSanctuaryArt
 import org.acennn.android.ui.i18n.AceStrings
+import org.acennn.android.ui.onboarding.isIgnoringBatteryOptimizations
 import org.acennn.android.ui.onboarding.openAccessibilitySettings
 import org.acennn.android.ui.onboarding.openAppInfoSettings
+import org.acennn.android.ui.onboarding.openBatteryOptimizationSettings
 import java.util.UUID
 
 @Composable
@@ -255,16 +258,18 @@ private fun OverviewTab(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val runningFlow by PanicAccessibilityService.isRunning.collectAsState()
-    var serviceEnabled by remember { mutableStateOf(PanicAccessibilityService.isServiceEnabled(context)) }
+    var serviceHealth by remember { mutableStateOf(PanicAccessibilityService.getServiceHealth(context)) }
+    var batteryOk by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
 
     LaunchedEffect(runningFlow) {
-        serviceEnabled = runningFlow || PanicAccessibilityService.isServiceEnabled(context)
+        serviceHealth = PanicAccessibilityService.getServiceHealth(context)
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                serviceEnabled = PanicAccessibilityService.isServiceEnabled(context)
+                serviceHealth = PanicAccessibilityService.getServiceHealth(context)
+                batteryOk = isIgnoringBatteryOptimizations(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -335,31 +340,59 @@ private fun OverviewTab(
 
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (serviceEnabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+            containerColor = when (serviceHealth) {
+                AccessibilityServiceHealth.ACTIVE -> MaterialTheme.colorScheme.primaryContainer
+                AccessibilityServiceHealth.MALFUNCTIONING -> MaterialTheme.colorScheme.errorContainer
+                AccessibilityServiceHealth.DISABLED -> MaterialTheme.colorScheme.secondaryContainer
+            },
         ),
         shape = RoundedCornerShape(20.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = if (serviceEnabled) "✅ ${strings.panicReadyTitle}" else "⚠️ ${strings.panicNotReadyTitle}",
+                text = when (serviceHealth) {
+                    AccessibilityServiceHealth.ACTIVE -> "✅ ${strings.panicReadyTitle}"
+                    AccessibilityServiceHealth.MALFUNCTIONING -> "⚠️ ${strings.panicMalfunctioningTitle}"
+                    AccessibilityServiceHealth.DISABLED -> "⚠️ ${strings.panicNotReadyTitle}"
+                },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = if (serviceEnabled) strings.panicReadyDesc else strings.panicNotReadyDesc,
+                text = when (serviceHealth) {
+                    AccessibilityServiceHealth.ACTIVE -> strings.panicReadyDesc
+                    AccessibilityServiceHealth.MALFUNCTIONING -> strings.panicMalfunctioningDesc
+                    AccessibilityServiceHealth.DISABLED -> strings.panicNotReadyDesc
+                },
                 style = MaterialTheme.typography.bodySmall,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!serviceEnabled) {
-                    Button(onClick = { openAccessibilitySettings(context) }) {
-                        Text(strings.enableNowBtn)
+                when (serviceHealth) {
+                    AccessibilityServiceHealth.DISABLED -> {
+                        Button(onClick = { openAccessibilitySettings(context) }) {
+                            Text(strings.enableNowBtn)
+                        }
+                        OutlinedButton(onClick = { openAppInfoSettings(context) }) {
+                            Text(strings.obOpenAppInfoBtn)
+                        }
                     }
-                    OutlinedButton(onClick = { openAppInfoSettings(context) }) {
-                        Text(strings.obOpenAppInfoBtn)
+                    AccessibilityServiceHealth.MALFUNCTIONING -> {
+                        Button(onClick = { openBatteryOptimizationSettings(context) }) {
+                            Text("🔋 ${strings.batteryUnrestrictedBtn}")
+                        }
+                        OutlinedButton(onClick = { openAccessibilitySettings(context) }) {
+                            Text(strings.reopenAccessBtn)
+                        }
                     }
-                } else {
-                    Button(onClick = { PanicCoordinator.triggerPanic(context, source = "overview_test") }) {
-                        Text(strings.testRescueNowBtn)
+                    AccessibilityServiceHealth.ACTIVE -> {
+                        Button(onClick = { PanicCoordinator.triggerPanic(context, source = "overview_test") }) {
+                            Text(strings.testRescueNowBtn)
+                        }
+                        if (!batteryOk) {
+                            OutlinedButton(onClick = { openBatteryOptimizationSettings(context) }) {
+                                Text("🔋 ${strings.batteryUnrestrictedBtn}")
+                            }
+                        }
                     }
                 }
             }
@@ -1011,6 +1044,38 @@ private fun PanicStealthTab(
             }
             ToggleRow(strings.flagSecureTitle, strings.flagSecureDesc, android.flagSecureEnabled) { v ->
                 onUpdateState { it.copy(androidSettings = it.androidSettings.copy(flagSecureEnabled = v)) }
+            }
+        }
+    }
+
+    Card(shape = RoundedCornerShape(18.dp)) {
+        val lifecycleOwner = LocalLifecycleOwner.current
+        var batteryOk by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    batteryOk = isIgnoringBatteryOptimizations(context)
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("🔋 ${strings.keepAliveTitle}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(strings.keepAliveDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (batteryOk) {
+                    FilledTonalButton(onClick = { openBatteryOptimizationSettings(context) }) {
+                        Text("✅ ${strings.batteryOkBadge}")
+                    }
+                } else {
+                    Button(onClick = { openBatteryOptimizationSettings(context) }) {
+                        Text("🔋 ${strings.batteryUnrestrictedBtn}")
+                    }
+                }
+                OutlinedButton(onClick = { openAccessibilitySettings(context) }) {
+                    Text(strings.obOpenAccessBtn)
+                }
             }
         }
     }

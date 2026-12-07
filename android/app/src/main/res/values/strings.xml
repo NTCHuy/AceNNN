@@ -9,4 +9,7 @@
     <string name="widget_panic_description">Discreet 1-tap Focus Reset shortcut to start a 30-second positive reset.</string>
     <string name="accessibility_service_label">AceNNN Focus Shortcut</string>
     <string name="accessibility_service_description">Listens strictly for your chosen Volume-key Focus Reset shortcut (Vol Up + Vol Down or 3x Vol Down). Cannot read screen text, passwords, or notifications.</string>
+    <string name="fgs_channel_name">Focus Shortcut Status</string>
+    <string name="fgs_notification_title">Focus Shortcut Ready</string>
+    <string name="fgs_notification_text">Volume-key shortcut is standing by in the background.</string>
 </resources>
