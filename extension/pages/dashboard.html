@@ -37,11 +37,11 @@
     </div>
 
     <nav class="tab-bar" role="tablist">
-      <button type="button" class="tab-btn active" data-tab="overview" id="tab-overview"></button>
-      <button type="button" class="tab-btn" data-tab="hobbies" id="tab-hobbies"></button>
-      <button type="button" class="tab-btn" data-tab="memes" id="tab-memes"></button>
-      <button type="button" class="tab-btn" data-tab="protection" id="tab-protection"></button>
-      <button type="button" class="tab-btn" data-tab="data" id="tab-data"></button>
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-overview" data-tab="overview" id="tab-overview"></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-hobbies" data-tab="hobbies" id="tab-hobbies"></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-memes" data-tab="memes" id="tab-memes"></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-protection" data-tab="protection" id="tab-protection"></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-data" data-tab="data" id="tab-data"></button>
     </nav>
 
     <!-- OVERVIEW TAB -->
@@ -84,10 +84,10 @@
           </div>
         </div>
         <div class="card metric-card">
-          <div class="metric-icon-badge">🌊</div>
+          <div class="metric-icon-badge" aria-hidden="true">🛡️</div>
           <div>
-            <div class="metric-val" id="m-surfed">0</div>
-            <div class="metric-lbl" id="ml-surfed"></div>
+            <div class="metric-val" id="m-resets">0</div>
+            <div class="metric-lbl" id="ml-resets"></div>
           </div>
         </div>
         <div class="card metric-card">

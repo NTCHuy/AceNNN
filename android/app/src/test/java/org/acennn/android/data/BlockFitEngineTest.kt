@@ -42,4 +42,15 @@ class BlockFitEngineTest {
             }
         }
     }
+
+    @Test
+    fun `smart snap shifts piece origin when tapping right edge`() {
+        val board = createEmptyBoard()
+        val bar2 = PIECE_SHAPES.first { it.id == "bar2" }.cells
+        val snap = findNearestValidPlacement(board, bar2, 0, 4)
+        assertNotNull(snap)
+        assertTrue(snap!!.snapped)
+        assertEquals(0, snap.originRow)
+        assertEquals(3, snap.originCol)
+    }
 }

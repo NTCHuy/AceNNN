@@ -11,7 +11,7 @@
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
   <div class="cinema-shell">
-    <!-- Compact Scientific Top HUD -->
+    <!-- Compact Accessible Top HUD -->
     <header class="cinema-top">
       <div class="top-left">
         <div class="brand-mark">
@@ -23,8 +23,8 @@
       </div>
 
       <div class="top-right">
-        <button type="button" class="btn btn-ghost btn-icon" id="sound-toggle-btn" title="Toggle calm sound cues">🔇</button>
-        <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle-btn" aria-label="Toggle theme">☀️</button>
+        <button type="button" class="btn btn-ghost btn-icon" id="sound-toggle-btn" aria-pressed="false"></button>
+        <button type="button" class="btn btn-ghost btn-icon" id="theme-toggle-btn">☀️</button>
         <div class="lang-toggle" role="group" aria-label="Language">
           <button type="button" data-lang="en">EN</button>
           <button type="button" data-lang="vi">VI</button>
@@ -34,19 +34,19 @@
       </div>
     </header>
 
-    <!-- 4-Step Calm Wave Progress Strip -->
-    <nav class="wave-progress-strip" id="wave-progress-strip" aria-label="Rescue Progress"></nav>
+    <!-- 4-Step Calm Progress Strip -->
+    <nav class="wave-progress-strip" id="wave-progress-strip" aria-label="Reset Progress"></nav>
 
     <!-- Live Entry / Milestone Pill -->
     <div class="wave-toast-bar">
-      <span class="wave-toast hidden" id="wave-toast"></span>
+      <span class="wave-toast hidden" id="wave-toast" role="status" aria-live="polite"></span>
     </div>
 
     <!-- Single-Focus Rescue Stage -->
     <main class="cinema-stage">
-      <!-- STEP 1: Meme + Auto-Starting 2x Physiological Sigh (18s, 0 clicks) -->
-      <section class="step-view" id="step-1-view">
-        <div class="meme-hero" aria-live="polite">
+      <!-- STEP 1: Meme + Auto-Starting 2x Double-Inhale Sigh (24s unhurried, pauseable) -->
+      <section class="step-view" id="step-1-view" aria-labelledby="meme-headline">
+        <div class="meme-hero">
           <div class="meme-frame">
             <div class="meme-frame-bar">
               <span class="pill meme-pill" id="meme-tag"></span>
@@ -62,49 +62,103 @@
         </div>
 
         <div class="sigh-card">
-          <div class="sigh-visual-wrap">
+          <div class="sigh-visual-wrap" aria-hidden="true">
             <div class="sigh-halo" id="sigh-halo">
-              <div class="sigh-core" id="sigh-timer-text">18s</div>
+              <div class="sigh-core" id="sigh-timer-text">24s</div>
             </div>
           </div>
-          <div class="sigh-copy">
+          <div class="sigh-copy" aria-live="polite">
             <div class="sigh-kicker" id="sigh-title"></div>
             <div class="sigh-cue" id="sigh-cue"></div>
             <div class="sigh-meta" id="sigh-meta"></div>
           </div>
-          <button type="button" class="btn btn-ghost btn-icon skip-quiet hidden" id="skip-step-1-btn"></button>
+          <div class="sigh-actions">
+            <button type="button" class="btn btn-secondary btn-icon" id="pause-step-1-btn" aria-pressed="false"></button>
+            <button type="button" class="btn btn-ghost btn-icon skip-quiet" id="skip-step-1-btn"></button>
+          </div>
         </div>
       </section>
 
-      <!-- STEP 2: Visuospatial Brain-Reset (Mini Block-Fit 5x5) -->
-      <section class="step-view hidden" id="step-2-view">
+      <!-- STEP 2: Calm Brain Game (Mini Block-Fit 5x5 + Tutorial Overlay + 60s Relaxed Timer) -->
+      <section class="step-view hidden" id="step-2-view" aria-labelledby="blockfit-title">
         <div class="step-card blockfit-card">
           <div class="step-card-head">
-            <div>
-              <span class="pill" id="blockfit-timer-pill">3 left · 20s</span>
+            <div class="step-head-copy">
+              <div class="step-head-pills">
+                <span class="pill" id="blockfit-timer-pill" aria-live="off">3 left · 60s</span>
+                <span class="pill pill-muted hidden" id="blockfit-paused-pill"></span>
+              </div>
               <h2 class="step-heading" id="blockfit-title"></h2>
               <p class="step-sub" id="blockfit-subtitle"></p>
             </div>
-            <button type="button" class="btn btn-ghost btn-icon skip-quiet" id="skip-step-2-btn"></button>
+            <div class="step-head-actions">
+              <button type="button" class="btn btn-secondary btn-icon" id="blockfit-help-btn"></button>
+              <button type="button" class="btn btn-secondary btn-icon" id="blockfit-pause-btn" aria-pressed="false"></button>
+              <button type="button" class="btn btn-ghost btn-icon skip-quiet" id="skip-step-2-btn"></button>
+            </div>
           </div>
 
-          <div class="blockfit-timer-track">
+          <div class="blockfit-timer-track" aria-hidden="true">
             <div class="blockfit-timer-fill" id="blockfit-timer-fill"></div>
           </div>
 
-          <div class="blockfit-grid" id="blockfit-grid"></div>
-
-          <div class="blockfit-controls">
-            <div class="blockfit-tray" id="blockfit-tray"></div>
-            <button type="button" class="btn btn-secondary" id="blockfit-rotate-btn"></button>
+          <div class="blockfit-board-wrap">
+            <div class="blockfit-grid" id="blockfit-grid" role="grid" aria-label="5 by 5 puzzle board"></div>
           </div>
 
-          <div class="blockfit-score-bar" id="blockfit-score-bar"></div>
+          <!-- Friendly Placement Feedback / Hint Bar -->
+          <div class="bf-feedback-bar hidden" id="blockfit-feedback-bar" role="status" aria-live="polite">
+            <span id="blockfit-feedback-text"></span>
+            <button type="button" class="btn btn-secondary btn-icon hidden" id="blockfit-hint-btn"></button>
+          </div>
+
+          <!-- Calm Time's Up Choice Banner (Never kicks player out automatically) -->
+          <div class="bf-timeout-bar hidden" id="blockfit-timeout-bar" role="status" aria-live="polite">
+            <span class="bf-timeout-title" id="blockfit-timeout-title"></span>
+            <div class="bf-timeout-actions">
+              <button type="button" class="btn btn-secondary" id="blockfit-more-time-btn"></button>
+              <button type="button" class="btn btn-primary" id="blockfit-continue-btn"></button>
+            </div>
+          </div>
+
+          <div class="blockfit-controls">
+            <div class="blockfit-tray" id="blockfit-tray" role="group" aria-label="Available puzzle shapes"></div>
+            <div class="blockfit-action-pair">
+              <button type="button" class="btn btn-secondary" id="blockfit-rotate-btn"></button>
+              <button type="button" class="btn btn-ghost" id="blockfit-inline-hint-btn"></button>
+            </div>
+          </div>
+
+          <div class="blockfit-score-bar" id="blockfit-score-bar" aria-live="polite"></div>
+
+          <!-- Interactive Tutorial Overlay (Covers Step 2 Card cleanly with generous breathing room) -->
+          <div
+            class="bf-tutorial-overlay hidden"
+            id="blockfit-tutorial-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="bf-tut-title"
+          >
+            <div class="bf-tut-card">
+              <h3 class="bf-tut-title" id="bf-tut-title"></h3>
+              <ol class="bf-tut-steps">
+                <li id="bf-tut-step-1"></li>
+                <li id="bf-tut-step-2"></li>
+                <li id="bf-tut-step-3"></li>
+              </ol>
+              <div class="bf-tut-legend" aria-hidden="true">
+                <span class="bf-legend-item"><span class="bf-swatch empty"></span> <span id="bf-tut-leg-empty"></span></span>
+                <span class="bf-legend-item"><span class="bf-swatch fit"></span> <span id="bf-tut-leg-fit"></span></span>
+                <span class="bf-legend-item"><span class="bf-swatch filled"></span> <span id="bf-tut-leg-filled"></span></span>
+              </div>
+              <button type="button" class="btn btn-primary btn-hero btn-full" id="bf-tut-gotit-btn"></button>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- STEP 3: 1-Tap Affect Labeling -->
-      <section class="step-view hidden" id="step-3-view">
+      <!-- STEP 3: 1-Tap Check-In -->
+      <section class="step-view hidden" id="step-3-view" aria-labelledby="affect-title">
         <div class="step-card affect-card">
           <div class="step-card-head">
             <div>
@@ -118,8 +172,8 @@
         </div>
       </section>
 
-      <!-- STEP 4: Implementation Intention Micro-Action + Reward Claim -->
-      <section class="step-view hidden" id="step-4-view">
+      <!-- STEP 4: Real-Life 30s Pivot + Optional Timer + Claim Gift -->
+      <section class="step-view hidden" id="step-4-view" aria-labelledby="action-title">
         <div class="step-card action-step-card">
           <div class="step-card-head">
             <div>
@@ -131,7 +185,7 @@
           </div>
 
           <div class="action-hero-box">
-            <div class="hobby-badge-lg" id="hobby-emoji">💧</div>
+            <div class="hobby-badge-lg" id="hobby-emoji" aria-hidden="true">💧</div>
             <div>
               <div class="hobby-name-lg" id="hobby-name"></div>
               <div class="hobby-micro-lg" id="hobby-micro"></div>
@@ -139,54 +193,46 @@
             </div>
           </div>
 
+          <div class="action-timer-row">
+            <button type="button" class="btn btn-secondary btn-full" id="action-timer-btn" aria-pressed="false"></button>
+          </div>
+
           <button type="button" class="btn btn-primary btn-hero btn-full" id="claim-reward-btn"></button>
         </div>
       </section>
 
-      <!-- STEP 5: Victory Screen, Living Sanctuary & Mystery Drop Card -->
-      <section class="step-view hidden" id="step-5-view">
+      <!-- STEP 5: Victory Screen, Living Sanctuary & Mystery Gift Card -->
+      <section class="step-view hidden" id="step-5-view" aria-labelledby="victory-headline">
         <div class="step-card victory-card">
           <div class="victory-header">
-            <span class="pill victory-pill" id="victory-rank-pill">100% CALM WAVE</span>
+            <span class="pill victory-pill" id="victory-rank-pill">100% CALM RESET</span>
             <h2 class="step-heading" id="victory-headline"></h2>
             <p class="step-sub" id="victory-sub"></p>
           </div>
 
           <div class="victory-split">
-            <!-- Mystery Drop Card Flip -->
-            <div class="mystery-drop-card" id="mystery-drop-card" tabindex="0" role="button">
+            <!-- Mystery Gift Card Flip -->
+            <button type="button" class="mystery-drop-card" id="mystery-drop-card">
               <div class="mystery-label" id="mystery-drop-title"></div>
               <div class="mystery-art" id="mystery-drop-art"></div>
               <div class="mystery-name" id="mystery-drop-name"></div>
               <div class="mystery-desc" id="mystery-drop-desc"></div>
               <div class="mystery-kind" id="mystery-drop-kind"></div>
-            </div>
+            </button>
 
-            <!-- Compact Living Sanctuary Preview + XP Bar -->
+            <!-- Living Sanctuary Preview + XP Bar -->
             <div class="victory-sanctuary-box">
               <div class="sanctuary-mini-frame" id="victory-sanctuary-art"></div>
               <div class="sanctuary-caption" id="victory-sanctuary-stage"></div>
-              <div class="xp-progress-track">
+              <div class="xp-progress-track" aria-hidden="true">
                 <div class="xp-progress-fill" id="victory-xp-fill"></div>
               </div>
               <div class="xp-progress-label" id="victory-xp-label"></div>
             </div>
           </div>
 
-          <!-- Optional 10-Min Deep Surf Escape Valve -->
-          <div class="deep-surf-box hidden" id="deep-surf-box">
-            <div class="cooldown-clock" id="cooldown-clock">10:00</div>
-            <div class="progress-track">
-              <div class="progress-fill" id="cooldown-fill"></div>
-            </div>
-            <div class="deep-surf-actions">
-              <button type="button" class="btn btn-secondary btn-sm" id="cooldown-toggle-btn"></button>
-              <button type="button" class="btn btn-primary btn-sm" id="claim-deep-surf-btn"></button>
-            </div>
-          </div>
-
           <div class="victory-actions">
-            <button type="button" class="btn btn-secondary" id="toggle-deep-surf-btn"></button>
+            <button type="button" class="btn btn-secondary" id="victory-dash-btn"></button>
             <button type="button" class="btn btn-primary btn-hero" id="close-tab-btn"></button>
           </div>
         </div>

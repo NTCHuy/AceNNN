@@ -59,7 +59,9 @@ function setActiveTab(tabName) {
   const target = valid.includes(tabName) ? tabName : "overview";
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === target);
+    const isActive = btn.dataset.tab === target;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-selected", isActive ? "true" : "false");
   });
   document.querySelectorAll(".tab-panel").forEach((panel) => {
     panel.classList.toggle("hidden", panel.id !== `panel-${target}`);
@@ -240,7 +242,8 @@ function renderOverview() {
 
   document.getElementById("m-redirects").textContent = String(summary.totalRedirects);
   document.getElementById("m-actions").textContent = String(summary.totalActionsDone);
-  document.getElementById("m-surfed").textContent = String(summary.totalUrgesSurfed);
+  const gami = normalizeGamification(appState.gamification, toDateKey());
+  document.getElementById("m-resets").textContent = String(gami.completedRescues);
   document.getElementById("m-days").textContent = String(summary.activeResilientDays);
 
   const renderEmpty = (container) => {
@@ -641,8 +644,9 @@ function renderTexts() {
 
   document.getElementById("ml-redirects").textContent = t("metricRedirects", lang);
   document.getElementById("ml-actions").textContent = t("metricActions", lang);
-  document.getElementById("ml-surfed").textContent = t("metricSurfed", lang);
+  document.getElementById("ml-resets").textContent = t("metricResets", lang);
   document.getElementById("ml-days").textContent = t("metricDays", lang);
+  document.getElementById("theme-toggle-btn").setAttribute("aria-label", t("toggleThemeAria", lang));
   document.getElementById("anti-shame-note").textContent = t("antiShameNote", lang);
   document.getElementById("trigger-insights-title").textContent = t("triggerInsightsTitle", lang);
   document.getElementById("tod-title").textContent = t("timeOfDayTitle", lang);

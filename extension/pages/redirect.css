@@ -36,22 +36,22 @@
 .xp-hud-pill {
   background: var(--bg-warm-soft);
   color: var(--spark);
-  border-color: rgba(242, 184, 114, 0.4);
+  border-color: var(--border-accent);
 }
 
 .preview-chip {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  padding: 3px 9px;
+  padding: 5px 10px;
   border-radius: 999px;
   background: var(--bg-warm-soft);
   color: var(--spark);
-  border: 1px solid rgba(242, 184, 114, 0.35);
+  border: 1px solid var(--border-subtle);
 }
 
 .corner-close:hover {
-  border-color: rgba(217, 119, 87, 0.48);
-  color: var(--peach);
+  border-color: var(--rose);
+  color: var(--rose);
 }
 
 /* 4-Step Progress Strip */
@@ -68,14 +68,25 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 10px;
+  min-height: 44px;
+  padding: 8px 10px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-family: inherit;
+  font-size: 0.85rem;
   font-weight: 700;
   background: var(--bg-surface);
   color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid var(--border-subtle);
+  cursor: default;
   transition: all 0.2s ease;
+}
+
+.wave-step-pill.clickable {
+  cursor: pointer;
+}
+
+.wave-step-pill.clickable:hover {
+  border-color: var(--accent);
 }
 
 .wave-step-pill.active {
@@ -92,7 +103,7 @@
 }
 
 .wave-toast-bar {
-  min-height: 28px;
+  min-height: 30px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -102,9 +113,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 14px;
+  padding: 5px 15px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   font-weight: 700;
   background: var(--bg-soft);
   color: var(--accent-bright);
@@ -124,7 +135,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 /* Step 1: Meme + Physiological Sigh */
@@ -134,16 +145,16 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .meme-frame {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-height: 46vh;
+  max-height: 44vh;
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-float);
   overflow: hidden;
@@ -160,8 +171,8 @@
 
 .meme-visual {
   flex: 1 1 auto;
-  min-height: 180px;
-  max-height: 36vh;
+  min-height: 165px;
+  max-height: 31vh;
   width: 100%;
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -173,7 +184,7 @@
 
 .meme-visual .meme-img {
   max-width: 100%;
-  max-height: 100%;
+  max-height: 31vh;
   width: auto;
   height: auto;
   object-fit: contain;
@@ -188,14 +199,14 @@
 
 .meme-headline {
   margin: 0;
-  font-size: clamp(1.18rem, 2vw, 1.65rem);
+  font-size: clamp(1.22rem, 2.2vw, 1.68rem);
   font-weight: 800;
-  line-height: 1.22;
+  line-height: 1.25;
 }
 
 .meme-punchline {
-  margin: 2px 0 0;
-  font-size: 0.9rem;
+  margin: 4px 0 0;
+  font-size: 0.96rem;
   color: var(--text-secondary);
   max-width: 680px;
 }
@@ -206,23 +217,23 @@
   align-items: center;
   gap: 16px;
   background: var(--bg-surface);
-  border: 1px solid var(--border-accent);
+  border: 1.5px solid var(--border-accent);
   border-radius: var(--radius-lg);
-  padding: 12px 18px;
+  padding: 14px 18px;
   box-shadow: var(--shadow-card);
 }
 
 .sigh-visual-wrap {
-  width: 74px;
-  height: 74px;
+  width: 78px;
+  height: 78px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
 
 .sigh-halo {
-  width: 62px;
-  height: 62px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   background: radial-gradient(circle, var(--bg-soft), transparent 72%);
   border: 3px solid var(--accent);
@@ -232,24 +243,24 @@
 }
 
 .sigh-halo.inhale1 {
-  transform: scale(1.14);
+  transform: scale(1.12);
   box-shadow: 0 0 22px rgba(92, 201, 149, 0.42);
 }
 
 .sigh-halo.inhale2 {
-  transform: scale(1.26);
+  transform: scale(1.24);
   box-shadow: 0 0 32px rgba(242, 184, 114, 0.55);
   border-color: var(--spark);
 }
 
 .sigh-halo.exhale {
-  transform: scale(0.88);
-  transition: transform 4.2s ease-in-out, box-shadow 4.2s ease-in-out;
+  transform: scale(0.90);
+  transition: transform 6.2s ease-in-out, box-shadow 6.2s ease-in-out;
 }
 
 .sigh-core {
   font-weight: 800;
-  font-size: 0.98rem;
+  font-size: 1.02rem;
 }
 
 .sigh-copy {
@@ -258,40 +269,48 @@
 }
 
 .sigh-kicker {
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--accent-bright);
 }
 
 .sigh-cue {
-  font-size: 1.05rem;
+  font-size: 1.08rem;
   font-weight: 800;
   color: var(--text-primary);
+  margin: 2px 0;
 }
 
 .sigh-meta {
-  font-size: 0.82rem;
-  color: var(--text-muted);
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.sigh-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .skip-quiet {
-  font-size: 0.8rem;
-  opacity: 0.78;
+  font-size: 0.88rem;
 }
 
 /* Shared Step Cards */
 .step-card {
+  position: relative;
   width: 100%;
   background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-float);
-  padding: 22px;
+  padding: 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .step-card-head {
@@ -299,27 +318,53 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+  flex-wrap: wrap;
+}
+
+.step-head-copy {
+  flex: 1 1 260px;
+}
+
+.step-head-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill-muted {
+  background: var(--bg-warm-soft);
+  color: var(--spark);
+  border-color: var(--border-subtle);
+}
+
+.step-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .step-heading {
   margin: 6px 0 4px;
-  font-size: 1.35rem;
+  font-size: 1.38rem;
   font-weight: 800;
 }
 
 .step-sub {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
 }
 
-/* Step 2: Mini Block-Fit 5x5 */
+/* Step 2: Mini Block-Fit 5x5 + Interactive Tutorial Overlay */
 .blockfit-timer-track,
 .xp-progress-track,
 .progress-track {
   width: 100%;
-  height: 9px;
-  background: var(--bg-surface-2);
+  height: 10px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -333,49 +378,195 @@
   transition: width 0.35s ease;
 }
 
-.blockfit-grid {
-  width: min(300px, 100%);
-  aspect-ratio: 1 / 1;
+.blockfit-board-wrap {
+  position: relative;
+  width: min(268px, 33vh, 100%);
   margin: 0 auto;
+}
+
+.blockfit-grid {
+  width: 100%;
+  aspect-ratio: 1 / 1;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
-  padding: 10px;
+  padding: 9px;
   background: var(--bg-surface-2);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid var(--border-subtle);
 }
 
 .bf-cell {
+  position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 9px;
-  border: 1px solid var(--border-subtle);
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
   background: var(--bg-surface);
   cursor: pointer;
+  padding: 0;
   transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+/* Subtle center dot in open cells helps low-vision and colorblind users scan empty vs filled */
+.bf-cell:not(.filled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--border-subtle);
 }
 
 .bf-cell.filled {
   cursor: default;
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.35);
   box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22);
 }
 
 .bf-cell.preview-valid {
-  outline: 2.5px solid var(--accent-bright);
+  outline: 3px solid var(--accent-bright);
+  background: var(--bg-soft);
   transform: scale(0.95);
 }
 
 .bf-cell.preview-invalid {
-  outline: 2px solid var(--rose);
+  outline: 2.5px dashed var(--rose);
+}
+
+.bf-cell.hint-pulse {
+  outline: 3.5px solid var(--spark);
+  background: var(--bg-warm-soft);
+  box-shadow: inset 0 0 0 2px var(--spark), 0 0 16px rgba(242, 184, 114, 0.55);
+}
+
+/* Tutorial Overlay cleanly covers Step 2 Card with generous reading width */
+.bf-tutorial-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: rgba(15, 13, 12, 0.80);
+  backdrop-filter: blur(6px);
+}
+
+.bf-tut-card {
+  width: min(460px, 100%);
+  background: var(--bg-surface);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text-primary);
+}
+
+.blockfit-action-pair {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.bf-tut-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--accent-bright);
+}
+
+.bf-tut-steps {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.bf-tut-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.bf-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bf-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.bf-swatch.empty {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+}
+
+.bf-swatch.fit {
+  background: var(--bg-soft);
+  border: 2.5px solid var(--accent-bright);
+}
+
+.bf-swatch.filled {
+  background: var(--accent);
+}
+
+.bf-feedback-bar,
+.bf-timeout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-warm-soft);
+  border: 1.5px solid var(--border-accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bf-timeout-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .blockfit-controls {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -389,9 +580,9 @@
 .bf-piece-btn {
   display: grid;
   place-items: center;
-  min-width: 76px;
-  min-height: 76px;
-  padding: 10px;
+  min-width: 72px;
+  min-height: 72px;
+  padding: 8px;
   border-radius: var(--radius-md);
   background: var(--bg-surface-2);
   border: 2px solid var(--border-subtle);
@@ -405,7 +596,7 @@
 }
 
 .bf-piece-btn.used {
-  opacity: 0.25;
+  opacity: 0.28;
   cursor: default;
 }
 
@@ -415,16 +606,16 @@
 }
 
 .bf-mini-cell {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   border-radius: 3px;
 }
 
 .blockfit-score-bar {
   text-align: center;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 /* Step 3: 1-Tap Affect Tiles */
@@ -440,13 +631,14 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 20px 12px;
+  min-height: 96px;
+  padding: 18px 12px;
   border-radius: var(--radius-md);
   background: var(--bg-surface-2);
   border: 1.5px solid var(--border-subtle);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
@@ -476,7 +668,7 @@
   padding: 18px;
   border-radius: var(--radius-md);
   background: var(--bg-soft);
-  border: 1px solid var(--border-accent);
+  border: 1.5px solid var(--border-accent);
 }
 
 .hobby-badge-lg {
@@ -491,7 +683,7 @@
 }
 
 .hobby-name-lg {
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   font-weight: 800;
   color: var(--accent-bright);
   text-transform: uppercase;
@@ -499,27 +691,33 @@
 }
 
 .hobby-micro-lg {
-  font-size: 1.15rem;
+  font-size: 1.18rem;
   font-weight: 800;
   margin-top: 2px;
 }
 
 .if-then-hint {
   margin-top: 6px;
-  font-size: 0.84rem;
-  color: var(--text-muted);
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.action-timer-row {
+  display: flex;
+  width: 100%;
 }
 
 .btn-hero {
+  min-height: 52px;
   padding: 14px 24px;
-  font-size: 1rem;
+  font-size: 1.04rem;
 }
 
 .btn-full {
   width: 100%;
 }
 
-/* Step 5: Victory & Mystery Drop */
+/* Step 5: Victory & Mystery Gift */
 .victory-header {
   text-align: center;
 }
@@ -542,13 +740,15 @@
   text-align: center;
   gap: 8px;
   cursor: pointer;
+  color: var(--text-primary);
+  font-family: inherit;
 }
 
 .mystery-label {
-  font-size: 0.76rem;
+  font-size: 0.82rem;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--spark);
 }
 
@@ -574,17 +774,17 @@
 }
 
 .mystery-name {
-  font-size: 1.1rem;
+  font-size: 1.12rem;
   font-weight: 800;
 }
 
 .mystery-desc {
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   color: var(--text-secondary);
 }
 
 .mystery-kind {
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--accent-bright);
 }
@@ -592,7 +792,7 @@
 .victory-sanctuary-box {
   border-radius: var(--radius-md);
   background: var(--bg-surface-2);
-  border: 1px solid var(--border-subtle);
+  border: 1.5px solid var(--border-subtle);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -612,33 +812,16 @@
 }
 
 .sanctuary-caption {
-  font-size: 0.86rem;
+  font-size: 0.92rem;
   font-weight: 700;
 }
 
 .xp-progress-label {
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  font-weight: 600;
 }
 
-.deep-surf-box {
-  background: var(--bg-surface-2);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.cooldown-clock {
-  font-size: 2rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
-.deep-surf-actions,
 .victory-actions {
   display: flex;
   gap: 10px;
@@ -648,18 +831,62 @@
 
 @media (max-width: 720px) {
   .cinema-shell {
-    padding: 10px 12px max(22px, env(safe-area-inset-bottom));
+    padding: 8px 12px max(20px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .cinema-top {
+    gap: 6px;
+  }
+  .top-left,
+  .top-right {
+    gap: 5px;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .top-right .btn-icon {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 0.84rem;
+  }
+  #open-dashboard-btn .btn-label-full {
+    display: none;
+  }
+  .preview-chip {
+    display: none !important;
   }
   .wave-step-pill span.step-label {
     display: none;
   }
   .sigh-card {
     flex-wrap: wrap;
+    padding: 12px 14px;
+  }
+  .sigh-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .step-card {
+    padding: 15px;
+  }
+  .bf-cell {
+    min-width: 0;
+    min-height: 0;
   }
   .affect-grid {
     grid-template-columns: repeat(2, 1fr);
   }
   .victory-split {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sigh-halo,
+  .sigh-halo.exhale,
+  .bf-cell,
+  .affect-tile {
+    transition: none !important;
+    transform: none !important;
   }
 }

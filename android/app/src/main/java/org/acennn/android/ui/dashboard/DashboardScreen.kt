@@ -419,7 +419,7 @@ private fun OverviewTab(
             StatCard(summary.totalActionsDone, strings.statActions, Modifier.weight(1f))
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard(summary.totalUrgesSurfed, strings.statUrges, Modifier.weight(1f))
+            StatCard(gami.completedRescues, strings.statResets, Modifier.weight(1f))
             StatCard(summary.activeResilientDays, strings.statDays, Modifier.weight(1f))
         }
     }

@@ -129,7 +129,7 @@ data class AceEvent(
 
 @Serializable
 data class AceState(
-    val version: String = "0.2.0",
+    val version: String = "0.4.2",
     val language: String = "en",
     val theme: String = "auto",
     val onboardingCompleted: Boolean = false,

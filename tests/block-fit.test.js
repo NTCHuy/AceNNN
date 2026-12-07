@@ -6,6 +6,7 @@ import {
   createEmptyBoard,
   rotateCells,
   canPlacePiece,
+  findNearestValidPlacement,
   placePiece,
   hasAnyValidPlacement,
   createBlockFitRound,
@@ -41,5 +42,16 @@ describe("Mini Block-Fit visuospatial engine", () => {
         assert.equal(hasAnyValidPlacement(round.board, piece.cells), true);
       }
     }
+  });
+
+  it("supports forgiving smart-snap placement when user taps right edge or inner cell", () => {
+    const board = createEmptyBoard();
+    const bar2 = PIECE_SHAPES.find((s) => s.id === "bar2").cells; // [0,0], [0,1]
+    assert.equal(canPlacePiece(board, bar2, 0, 4), false);
+    const snap = findNearestValidPlacement(board, bar2, 0, 4);
+    assert.ok(snap);
+    assert.equal(snap.snapped, true);
+    assert.equal(snap.originRow, 0);
+    assert.equal(snap.originCol, 3);
   });
 });

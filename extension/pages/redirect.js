@@ -7,7 +7,6 @@ import {
   recordRedirect,
   recordActionCompleted,
   recordTrigger,
-  recordUrgeSurfed,
 } from "../lib/storage.js";
 import { MEMES, buildMemePool, pickRandomMeme } from "../lib/memes.js";
 import { CUTE_ANIMAL_CARDS, RARE_SECRET_MEMES } from "../lib/cute-animals.js";
@@ -19,12 +18,14 @@ import {
   isLateNightHour,
   awardRescueXp,
   setSoundEnabled,
+  setBlockFitTutorialSeen,
 } from "../lib/gamification.js";
 import {
   BOARD_SIZE,
   createBlockFitRound,
   rotateCells,
   canPlacePiece,
+  findNearestValidPlacement,
   placePiece,
   hasAnyValidPlacement,
 } from "../lib/block-fit.js";
@@ -41,6 +42,10 @@ import { getEffectiveLang, resolvePageTheme, applyTheme } from "../lib/theme.js"
 const params = new URLSearchParams(window.location.search);
 const isPreview = params.get("preview") === "1";
 
+const SIGH_CYCLE_SEC = 12;
+const SIGH_TOTAL_SEC = 24; // 2 unhurried 12s cycles (3.5s + 1.5s + 7.0s)
+const BLOCK_FIT_INITIAL_SEC = 60;
+
 let appState = null;
 let appCache = null;
 let activeLang = "en";
@@ -49,25 +54,38 @@ let memePool = MEMES;
 let currentMeme = pickRandomMeme(null, Math.random, memePool);
 let currentHobbyIndex = 0;
 let currentStep = 1; // 1: Sigh, 2: Block-Fit, 3: Affect, 4: Action, 5: Victory
+let maxReachedStep = 1;
 let loggedTriggerThisVisit = null;
 let lastDropInfo = null;
+let mysteryRevealed = false;
 
-// Step 1 Physiological Sigh state (18 seconds = 2 x 9s cycles)
+// Step 1 Physiological Sigh state (24s unhurried, pauseable)
 let sighInterval = null;
 let sighElapsed = 0;
+let sighPaused = false;
+let sighFinishing = false;
 let lastBreathCueKey = "";
 
-// Step 2 Mini Block-Fit state (20 seconds max)
+// Step 2 Mini Block-Fit state (60s relaxed + tutorial overlay + smart snap + hints)
 let bfRound = null;
 let bfSelectedIndex = 0;
 let bfHoverOrigin = null;
 let bfTimerInterval = null;
-let bfSecondsLeft = 20;
+let bfSecondsLeft = BLOCK_FIT_INITIAL_SEC;
+let bfPaused = false;
+let bfTutorialOpen = false;
+let bfHintCells = new Set();
+let bfTimeExpired = false;
+let bfFeedbackKind = ""; // "", "invalid", "hint", "cleared", "done"
 
-// Step 5 Optional 10-min Deep Surf state
-let cooldownInterval = null;
-let cooldownSecondsLeft = 600;
-let mysteryRevealed = false;
+// Step 4 Optional 30s Action Timer state
+let actionTimerInterval = null;
+let actionTimerSeconds = 30;
+let actionTimerState = "idle"; // "idle" | "running" | "done"
+
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+}
 
 function isSoundOn() {
   return Boolean(appState?.gamification?.soundEnabled);
@@ -86,7 +104,7 @@ function showWaveToast(message) {
   clearTimeout(bar._hideTimer);
   bar._hideTimer = setTimeout(() => {
     bar.classList.add("hidden");
-  }, 3400);
+  }, 3600);
 }
 
 function localizeHobbyIfPreview(hobby) {
@@ -122,11 +140,16 @@ function stopStepTimers() {
     clearInterval(bfTimerInterval);
     bfTimerInterval = null;
   }
+  if (actionTimerInterval) {
+    clearInterval(actionTimerInterval);
+    actionTimerInterval = null;
+  }
 }
 
 function goToStep(nextStep) {
   stopStepTimers();
   currentStep = nextStep;
+  maxReachedStep = Math.max(maxReachedStep, nextStep);
   for (let s = 1; s <= 5; s += 1) {
     document.getElementById(`step-${s}-view`)?.classList.toggle("hidden", s !== currentStep);
   }
@@ -134,7 +157,10 @@ function goToStep(nextStep) {
   if (currentStep === 1) startPhysiologicalSigh();
   if (currentStep === 2) startBlockFitRound();
   if (currentStep === 3) renderAffectGrid();
-  if (currentStep === 4) renderHobby();
+  if (currentStep === 4) {
+    resetActionTimer();
+    renderHobby();
+  }
   if (currentStep === 5) renderVictoryScreen();
 }
 
@@ -151,14 +177,26 @@ function renderWaveProgress() {
     ...steps.map((s) => {
       const done = currentStep > s.num;
       const active = currentStep === s.num;
-      return el(
-        "div",
-        { className: `wave-step-pill${done ? " done" : active ? " active" : ""}` },
+      const canRevisit = currentStep < 5 && s.num <= maxReachedStep && s.num !== currentStep;
+      const btn = el(
+        "button",
+        {
+          type: "button",
+          className: `wave-step-pill${done ? " done" : active ? " active" : ""}${
+            canRevisit ? " clickable" : ""
+          }`,
+        },
         [
-          el("span", { textContent: done ? "✓" : s.icon }),
+          el("span", { textContent: done ? "✓" : s.icon, "aria-hidden": "true" }),
           el("span", { className: "step-label", textContent: `${s.num}. ${t(s.key, activeLang)}` }),
         ]
       );
+      if (active) btn.setAttribute("aria-current", "step");
+      btn.disabled = !canRevisit;
+      if (canRevisit) {
+        btn.addEventListener("click", () => goToStep(s.num));
+      }
+      return btn;
     })
   );
 }
@@ -199,30 +237,42 @@ function renderMeme() {
   );
 }
 
-/* STEP 1: Auto-Start 2x Physiological Sigh (18s) */
+/* STEP 1: Unhurried 2x Double-Inhale Sigh (24s total, pauseable) */
 function updateSighVisual() {
-  const secLeft = Math.max(0, 18 - sighElapsed);
-  const cycle = Math.min(2, Math.floor(sighElapsed / 9) + 1);
-  const cyclePos = sighElapsed % 9;
+  const secLeft = Math.max(0, Math.ceil(SIGH_TOTAL_SEC - sighElapsed));
+  const cycle = Math.min(2, Math.floor(sighElapsed / SIGH_CYCLE_SEC) + 1);
+  const cyclePos = sighElapsed % SIGH_CYCLE_SEC;
   const halo = document.getElementById("sigh-halo");
   const cueEl = document.getElementById("sigh-cue");
   const timerEl = document.getElementById("sigh-timer-text");
   const metaEl = document.getElementById("sigh-meta");
+  const pauseBtn = document.getElementById("pause-step-1-btn");
 
   timerEl.textContent = `${secLeft}s`;
-  metaEl.textContent = t("sighCycleLabel", activeLang, {
-    current: cycle,
-    total: 2,
-    sec: secLeft,
-  });
+  pauseBtn.textContent = sighPaused ? t("resumeTimerBtn", activeLang) : t("pauseTimerBtn", activeLang);
+  pauseBtn.setAttribute("aria-pressed", sighPaused ? "true" : "false");
+
+  if (sighFinishing) {
+    cueEl.textContent = t("sighDoneCue", activeLang);
+    metaEl.textContent = t("sighDoneBonus", activeLang);
+    return;
+  }
+
+  metaEl.textContent = sighPaused
+    ? t("timerPausedLabel", activeLang)
+    : t("sighCycleLabel", activeLang, {
+        current: cycle,
+        total: 2,
+        sec: secLeft,
+      });
 
   halo.classList.remove("inhale1", "inhale2", "exhale");
   let phase = "exhale";
-  if (cyclePos < 3.0) {
+  if (cyclePos < 3.5) {
     phase = "inhale1";
     halo.classList.add("inhale1");
     cueEl.textContent = t("sighInhale1", activeLang);
-  } else if (cyclePos < 4.5) {
+  } else if (cyclePos < 5.0) {
     phase = "inhale2";
     halo.classList.add("inhale2");
     cueEl.textContent = t("sighInhale2", activeLang);
@@ -233,7 +283,7 @@ function updateSighVisual() {
   }
 
   const cueKey = `${cycle}_${phase}`;
-  if (cueKey !== lastBreathCueKey) {
+  if (!sighPaused && cueKey !== lastBreathCueKey) {
     lastBreathCueKey = cueKey;
     playBreathCue(isSoundOn(), phase);
   }
@@ -242,19 +292,22 @@ function updateSighVisual() {
 function startPhysiologicalSigh() {
   stopStepTimers();
   sighElapsed = 0;
+  sighPaused = false;
+  sighFinishing = false;
   lastBreathCueKey = "";
   const skipBtn = document.getElementById("skip-step-1-btn");
-  skipBtn.classList.add("hidden");
+  skipBtn.classList.remove("hidden");
   updateSighVisual();
 
   sighInterval = setInterval(async () => {
+    if (sighPaused || sighFinishing) return;
     sighElapsed += 0.5;
-    if (sighElapsed >= 3.0) {
-      skipBtn.classList.remove("hidden");
-    }
-    if (sighElapsed >= 18.0) {
-      stopStepTimers();
-      await finishSighStep(true);
+    if (sighElapsed >= SIGH_TOTAL_SEC) {
+      sighFinishing = true;
+      updateSighVisual();
+      clearInterval(sighInterval);
+      sighInterval = null;
+      setTimeout(() => finishSighStep(true), prefersReducedMotion() ? 300 : 1200);
       return;
     }
     updateSighVisual();
@@ -271,32 +324,95 @@ async function finishSighStep(awardXp) {
   goToStep(2);
 }
 
-/* STEP 2: Visuospatial Mini Block-Fit (5x5) */
+/* STEP 2: Calm Brain Game — Mini Block-Fit 5x5 + Tutorial Overlay + Smart Snap */
+function shouldShowTutorialOnEntry() {
+  if (isPreview) {
+    const forced = params.get("tutorial");
+    if (forced === "1") return true;
+    if (forced === "0") return false;
+  }
+  return !appState?.gamification?.blockFitTutorialSeen;
+}
+
 function startBlockFitRound() {
   stopStepTimers();
   bfRound = createBlockFitRound();
   bfSelectedIndex = 0;
   bfHoverOrigin = null;
-  bfSecondsLeft = 20;
+  bfSecondsLeft = BLOCK_FIT_INITIAL_SEC;
+  bfPaused = false;
+  bfTimeExpired = false;
+  bfHintCells = new Set();
+  bfFeedbackKind = "";
+  bfTutorialOpen = shouldShowTutorialOnEntry();
   renderBlockFit();
 
-  bfTimerInterval = setInterval(async () => {
+  bfTimerInterval = setInterval(() => {
+    if (bfPaused || bfTutorialOpen || bfTimeExpired) return;
     bfSecondsLeft -= 1;
-    renderBlockFitHeader();
     if (bfSecondsLeft <= 0) {
-      await finishBlockFit(false);
+      bfSecondsLeft = 0;
+      bfTimeExpired = true;
     }
+    renderBlockFitHeader();
+    renderBlockFitFeedback();
   }, 1000);
+}
+
+async function dismissTutorialOverlay() {
+  bfTutorialOpen = false;
+  if (!isPreview && !appState?.gamification?.blockFitTutorialSeen) {
+    appState = await updateState((curr) => setBlockFitTutorialSeen(curr, true));
+  }
+  renderBlockFit();
+}
+
+function openTutorialOverlay() {
+  bfTutorialOpen = true;
+  renderBlockFit();
+}
+
+function showValidHint() {
+  if (!bfRound) return;
+  const activePiece = bfRound.pieces[bfSelectedIndex];
+  if (!activePiece || activePiece.placed) return;
+
+  for (let r = 0; r < BOARD_SIZE; r += 1) {
+    for (let c = 0; c < BOARD_SIZE; c += 1) {
+      if (canPlacePiece(bfRound.board, activePiece.cells, r, c)) {
+        bfHintCells = new Set(activePiece.cells.map(([dr, dc]) => `${r + dr},${c + dc}`));
+        bfFeedbackKind = "hint";
+        renderBlockFit();
+        return;
+      }
+    }
+  }
+  // If piece only fits after rotation, suggest rotating
+  bfFeedbackKind = "invalid";
+  renderBlockFitFeedback();
 }
 
 function renderBlockFitHeader() {
   if (!bfRound) return;
   const remaining = bfRound.pieces.filter((p) => !p.placed).length;
-  document.getElementById("blockfit-timer-pill").textContent = t("blockFitPiecesLeft", activeLang, {
-    count: remaining,
-    sec: Math.max(0, bfSecondsLeft),
-  });
-  const pct = Math.max(0, Math.min(100, (bfSecondsLeft / 20) * 100));
+  const isPausedState = bfPaused || bfTutorialOpen;
+  document.getElementById("blockfit-timer-pill").textContent = isPausedState
+    ? t("blockFitTimerPaused", activeLang, { count: remaining })
+    : t("blockFitPiecesLeft", activeLang, {
+        count: remaining,
+        sec: Math.max(0, bfSecondsLeft),
+      });
+
+  const pausedPill = document.getElementById("blockfit-paused-pill");
+  pausedPill.textContent = t("pauseTimerBtn", activeLang);
+  pausedPill.classList.toggle("hidden", !bfPaused || bfTutorialOpen);
+
+  const pauseBtn = document.getElementById("blockfit-pause-btn");
+  pauseBtn.textContent = bfPaused ? t("resumeTimerBtn", activeLang) : t("pauseTimerBtn", activeLang);
+  pauseBtn.setAttribute("aria-pressed", bfPaused ? "true" : "false");
+  pauseBtn.disabled = bfTutorialOpen;
+
+  const pct = Math.max(0, Math.min(100, (bfSecondsLeft / BLOCK_FIT_INITIAL_SEC) * 100));
   document.getElementById("blockfit-timer-fill").style.width = `${pct}%`;
   document.getElementById("blockfit-score-bar").textContent = t("blockFitScoreLabel", activeLang, {
     lines: bfRound.linesCleared,
@@ -304,21 +420,69 @@ function renderBlockFitHeader() {
   });
 }
 
+function renderBlockFitFeedback() {
+  const fbBar = document.getElementById("blockfit-feedback-bar");
+  const fbText = document.getElementById("blockfit-feedback-text");
+  const hintBtn = document.getElementById("blockfit-hint-btn");
+
+  if (!bfFeedbackKind) {
+    fbBar.classList.add("hidden");
+    hintBtn.classList.add("hidden");
+  } else {
+    fbBar.classList.remove("hidden");
+    if (bfFeedbackKind === "invalid") {
+      fbText.textContent = t("blockFitInvalidHint", activeLang);
+      hintBtn.classList.remove("hidden");
+      hintBtn.textContent = t("blockFitHintBtn", activeLang);
+    } else if (bfFeedbackKind === "hint") {
+      fbText.textContent = t("blockFitHintStatus", activeLang);
+      hintBtn.classList.add("hidden");
+    } else if (bfFeedbackKind === "cleared") {
+      fbText.textContent = t("blockFitRowColCleared", activeLang);
+      hintBtn.classList.add("hidden");
+    } else if (bfFeedbackKind === "done") {
+      fbText.textContent = t("blockFitAutoPass", activeLang);
+      hintBtn.classList.add("hidden");
+    }
+  }
+
+  const timeoutBar = document.getElementById("blockfit-timeout-bar");
+  timeoutBar.classList.toggle("hidden", !bfTimeExpired);
+}
+
 function renderBlockFit() {
   if (!bfRound) return;
   const palette = getPalette();
   renderBlockFitHeader();
+  renderBlockFitFeedback();
+
+  // Tutorial overlay state
+  const overlayEl = document.getElementById("blockfit-tutorial-overlay");
+  overlayEl.classList.toggle("hidden", !bfTutorialOpen);
 
   const activePiece = bfRound.pieces[bfSelectedIndex];
   const previewCells = new Set();
   let previewValid = false;
   if (bfHoverOrigin && activePiece && !activePiece.placed) {
-    previewValid = canPlacePiece(bfRound.board, activePiece.cells, bfHoverOrigin[0], bfHoverOrigin[1]);
-    for (const [dr, dc] of activePiece.cells) {
-      const r = bfHoverOrigin[0] + dr;
-      const c = bfHoverOrigin[1] + dc;
-      if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
-        previewCells.add(`${r},${c}`);
+    const snap = findNearestValidPlacement(
+      bfRound.board,
+      activePiece.cells,
+      bfHoverOrigin[0],
+      bfHoverOrigin[1]
+    );
+    if (snap) {
+      previewValid = true;
+      for (const [dr, dc] of activePiece.cells) {
+        previewCells.add(`${snap.originRow + dr},${snap.originCol + dc}`);
+      }
+    } else {
+      previewValid = false;
+      for (const [dr, dc] of activePiece.cells) {
+        const r = bfHoverOrigin[0] + dr;
+        const c = bfHoverOrigin[1] + dc;
+        if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+          previewCells.add(`${r},${c}`);
+        }
       }
     }
   }
@@ -330,18 +494,29 @@ function renderBlockFit() {
       const val = bfRound.board[r][c];
       const key = `${r},${c}`;
       const isPreviewCell = previewCells.has(key);
+      const isHint = bfHintCells.has(key);
       const cellBtn = el("button", {
         type: "button",
+        role: "gridcell",
+        "data-row": String(r),
+        "data-col": String(c),
+        "aria-label": `Row ${r + 1}, Column ${c + 1}, ${val !== -1 ? "filled" : "empty"}`,
         className:
           "bf-cell" +
           (val !== -1 ? " filled" : "") +
-          (isPreviewCell ? (previewValid ? " preview-valid" : " preview-invalid") : ""),
+          (isPreviewCell ? (previewValid ? " preview-valid" : " preview-invalid") : "") +
+          (isHint ? " hint-pulse" : ""),
         style: val !== -1 ? { background: palette.tiles[val % palette.tiles.length] } : {},
       });
       cellBtn.addEventListener("mouseenter", () => {
         bfHoverOrigin = [r, c];
         renderBlockFit();
       });
+      cellBtn.addEventListener("focus", () => {
+        bfHoverOrigin = [r, c];
+        renderBlockFit();
+      });
+      cellBtn.addEventListener("keydown", (e) => handleGridKeyDown(e, r, c));
       cellBtn.addEventListener("click", () => handlePlaceAt(r, c));
       gridEl.appendChild(cellBtn);
     }
@@ -371,6 +546,8 @@ function renderBlockFit() {
       "button",
       {
         type: "button",
+        "aria-label": `Shape ${idx + 1}${piece.placed ? " (placed)" : ""}`,
+        "aria-pressed": idx === bfSelectedIndex && !piece.placed ? "true" : "false",
         className:
           "bf-piece-btn" +
           (idx === bfSelectedIndex ? " selected" : "") +
@@ -381,7 +558,7 @@ function renderBlockFit() {
           "div",
           {
             className: "bf-mini-grid",
-            style: { gridTemplateColumns: `repeat(${maxC + 1}, 13px)` },
+            style: { gridTemplateColumns: `repeat(${maxC + 1}, 14px)` },
           },
           miniCells
         ),
@@ -390,17 +567,43 @@ function renderBlockFit() {
     pieceBtn.disabled = piece.placed;
     pieceBtn.addEventListener("click", () => {
       bfSelectedIndex = idx;
+      bfHintCells = new Set();
+      bfFeedbackKind = "";
       renderBlockFit();
     });
     trayEl.appendChild(pieceBtn);
   });
 }
 
+function handleGridKeyDown(e, r, c) {
+  let nr = r;
+  let nc = c;
+  if (e.key === "ArrowUp") nr = Math.max(0, r - 1);
+  else if (e.key === "ArrowDown") nr = Math.min(BOARD_SIZE - 1, r + 1);
+  else if (e.key === "ArrowLeft") nc = Math.max(0, c - 1);
+  else if (e.key === "ArrowRight") nc = Math.min(BOARD_SIZE - 1, c + 1);
+  else return;
+
+  e.preventDefault();
+  bfHoverOrigin = [nr, nc];
+  renderBlockFit();
+  const nextCell = document.querySelector(`#blockfit-grid [data-row="${nr}"][data-col="${nc}"]`);
+  nextCell?.focus();
+}
+
 async function handlePlaceAt(row, col) {
-  if (!bfRound) return;
+  if (!bfRound || bfTutorialOpen) return;
   const piece = bfRound.pieces[bfSelectedIndex];
   if (!piece || piece.placed) return;
-  const res = placePiece(bfRound.board, piece.cells, row, col, piece.colorIdx);
+
+  const snap = findNearestValidPlacement(bfRound.board, piece.cells, row, col);
+  if (!snap) {
+    bfFeedbackKind = "invalid";
+    renderBlockFitFeedback();
+    return;
+  }
+
+  const res = placePiece(bfRound.board, piece.cells, snap.originRow, snap.originCol, piece.colorIdx);
   if (!res) return;
 
   bfRound.board = res.board;
@@ -408,12 +611,15 @@ async function handlePlaceAt(row, col) {
   bfRound.linesCleared += res.linesCleared;
   piece.placed = true;
   bfHoverOrigin = null;
+  bfHintCells = new Set();
+  bfFeedbackKind = res.linesCleared > 0 ? "cleared" : "";
   playBlockSnap(isSoundOn(), res.linesCleared);
 
   const nextUnplaced = bfRound.pieces.findIndex((p) => !p.placed);
   if (nextUnplaced === -1) {
+    bfFeedbackKind = "done";
     renderBlockFit();
-    setTimeout(() => finishBlockFit(true), 320);
+    setTimeout(() => finishBlockFit(true), prefersReducedMotion() ? 250 : 900);
     return;
   }
 
@@ -421,8 +627,9 @@ async function handlePlaceAt(row, col) {
   if (!hasAnyValidPlacement(bfRound.board, bfRound.pieces[bfSelectedIndex].cells)) {
     const anyFits = bfRound.pieces.some((p) => !p.placed && hasAnyValidPlacement(bfRound.board, p.cells));
     if (!anyFits) {
+      bfFeedbackKind = "done";
       renderBlockFit();
-      setTimeout(() => finishBlockFit(true), 350);
+      setTimeout(() => finishBlockFit(true), prefersReducedMotion() ? 250 : 900);
       return;
     }
   }
@@ -430,10 +637,12 @@ async function handlePlaceAt(row, col) {
 }
 
 function rotateSelectedPiece() {
-  if (!bfRound) return;
+  if (!bfRound || bfTutorialOpen) return;
   const piece = bfRound.pieces[bfSelectedIndex];
   if (!piece || piece.placed) return;
   piece.cells = rotateCells(piece.cells);
+  bfHintCells = new Set();
+  bfFeedbackKind = "";
   renderBlockFit();
 }
 
@@ -458,7 +667,7 @@ async function finishBlockFit(completedShapes) {
   goToStep(3);
 }
 
-/* STEP 3: 1-Tap Affect Labeling */
+/* STEP 3: 1-Tap Check-In */
 function renderAffectGrid() {
   const grid = document.getElementById("affect-grid");
   grid.replaceChildren();
@@ -467,10 +676,11 @@ function renderAffectGrid() {
       "button",
       {
         type: "button",
+        "aria-pressed": loggedTriggerThisVisit === tag.key ? "true" : "false",
         className: `affect-tile${loggedTriggerThisVisit === tag.key ? " selected" : ""}`,
       },
       [
-        el("span", { className: "affect-emoji", textContent: tag.emoji }),
+        el("span", { className: "affect-emoji", textContent: tag.emoji, "aria-hidden": "true" }),
         el("span", { textContent: pickLocalized(tag.label, activeLang) }),
       ]
     );
@@ -485,13 +695,56 @@ function renderAffectGrid() {
         renderHud();
       }
       renderAffectGrid();
-      setTimeout(() => goToStep(4), 320);
+      setTimeout(() => goToStep(4), 450);
     });
     grid.appendChild(btn);
   }
 }
 
-/* STEP 4: Implementation Intention Micro-Action */
+/* STEP 4: Real-Life 30s Reset + Optional Timer */
+function resetActionTimer() {
+  if (actionTimerInterval) {
+    clearInterval(actionTimerInterval);
+    actionTimerInterval = null;
+  }
+  actionTimerSeconds = 30;
+  actionTimerState = "idle";
+  renderActionTimerBtn();
+}
+
+function renderActionTimerBtn() {
+  const btn = document.getElementById("action-timer-btn");
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", actionTimerState === "running" ? "true" : "false");
+  if (actionTimerState === "idle") {
+    btn.textContent = t("actionTimerStart", activeLang);
+  } else if (actionTimerState === "running") {
+    btn.textContent = t("actionTimerRunning", activeLang, { sec: actionTimerSeconds });
+  } else {
+    btn.textContent = t("actionTimerDone", activeLang);
+  }
+}
+
+function toggleActionTimer() {
+  if (actionTimerState === "running") {
+    resetActionTimer();
+    return;
+  }
+  actionTimerSeconds = 30;
+  actionTimerState = "running";
+  renderActionTimerBtn();
+  actionTimerInterval = setInterval(() => {
+    actionTimerSeconds -= 1;
+    if (actionTimerSeconds <= 0) {
+      clearInterval(actionTimerInterval);
+      actionTimerInterval = null;
+      actionTimerState = "done";
+      playTapChime(isSoundOn());
+    }
+    renderActionTimerBtn();
+  }, 1000);
+}
+
 function renderHobby() {
   const hobby = getActiveHobby();
   document.getElementById("hobby-emoji").textContent = hobby.emoji || "✨";
@@ -525,7 +778,7 @@ function renderHobby() {
   switchBtn.style.display = appState.hobbies.length > 1 ? "inline-flex" : "none";
 }
 
-/* STEP 5: Victory Screen & Mystery Drop */
+/* STEP 5: Victory Screen & Mystery Gift */
 async function completeRescueAndRevealVictory() {
   const hobby = getActiveHobby();
   let dropResult = null;
@@ -541,7 +794,6 @@ async function completeRescueAndRevealVictory() {
       return awarded.nextState;
     });
   } else {
-    // Show an exciting sample drop in preview mode without mutating persisted stats
     const sampleAnimal = CUTE_ANIMAL_CARDS[Math.floor(Math.random() * CUTE_ANIMAL_CARDS.length)];
     dropResult = {
       isNew: true,
@@ -558,7 +810,9 @@ async function completeRescueAndRevealVictory() {
   lastDropInfo = dropResult;
   mysteryRevealed = false;
   playVictoryChord(isSoundOn());
-  launchConfetti();
+  if (!prefersReducedMotion()) {
+    launchConfetti();
+  }
   renderHud();
   goToStep(5);
   setTimeout(() => {
@@ -566,10 +820,26 @@ async function completeRescueAndRevealVictory() {
       mysteryRevealed = true;
       renderMysteryDropCard();
     }
-  }, 750);
+  }, 650);
 }
 
 function renderVictoryScreen() {
+  if (isPreview && !lastDropInfo) {
+    const sampleAnimal = CUTE_ANIMAL_CARDS[0];
+    lastDropInfo = {
+      isNew: true,
+      bonusXp: 0,
+      reward: {
+        id: sampleAnimal.id,
+        kind: "animal",
+        emoji: sampleAnimal.emoji,
+        title: sampleAnimal.name,
+        subtitle: sampleAnimal.headline,
+      },
+    };
+    mysteryRevealed = true;
+  }
+
   const xp = appState?.gamification?.xp || 0;
   const rank = getRankForXp(xp);
   const stage = getSanctuaryStage(xp);
@@ -700,54 +970,6 @@ function launchConfetti() {
   requestAnimationFrame(tick);
 }
 
-function formatClock(totalSeconds) {
-  const m = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
-  const s = String(totalSeconds % 60).padStart(2, "0");
-  return `${m}:${s}`;
-}
-
-function resetCooldown(completed = false) {
-  if (cooldownInterval) {
-    clearInterval(cooldownInterval);
-    cooldownInterval = null;
-  }
-  cooldownSecondsLeft = 600;
-  document.getElementById("cooldown-clock").textContent = "10:00";
-  document.getElementById("cooldown-fill").style.width = completed ? "100%" : "0%";
-  document.getElementById("cooldown-toggle-btn").textContent = t("startCooldown", activeLang);
-}
-
-function toggleCooldown() {
-  if (cooldownInterval) {
-    resetCooldown(false);
-    return;
-  }
-  cooldownSecondsLeft = 600;
-  document.getElementById("cooldown-toggle-btn").textContent = t("stopCooldown", activeLang);
-  cooldownInterval = setInterval(async () => {
-    cooldownSecondsLeft -= 1;
-    document.getElementById("cooldown-clock").textContent = formatClock(Math.max(0, cooldownSecondsLeft));
-    const pct = ((600 - cooldownSecondsLeft) / 600) * 100;
-    document.getElementById("cooldown-fill").style.width = `${Math.min(100, pct)}%`;
-    if (cooldownSecondsLeft <= 0) {
-      await claimDeepSurfWin();
-      resetCooldown(true);
-    }
-  }, 1000);
-}
-
-async function claimDeepSurfWin() {
-  if (!isPreview) {
-    appState = await updateState((curr) => {
-      const surfed = recordUrgeSurfed(curr);
-      return awardRescueXp(surfed, { amount: XP_RULES.DEEP_SURF_DONE }).nextState;
-    });
-    renderHud();
-  }
-  launchConfetti();
-  showWaveToast(`🌊 +${XP_RULES.DEEP_SURF_DONE} XP!`);
-}
-
 async function handleCloseTab() {
   stopStepTimers();
   const res = await sendRuntimeMessage({ type: "CLOSE_CURRENT_TAB" });
@@ -778,8 +1000,11 @@ function renderHud() {
     xp,
   });
   const soundBtn = document.getElementById("sound-toggle-btn");
+  const label = isSoundOn() ? t("soundOnLabel", activeLang) : t("soundOffLabel", activeLang);
   soundBtn.textContent = isSoundOn() ? "🔊" : "🔇";
-  soundBtn.title = isSoundOn() ? t("soundOnLabel", activeLang) : t("soundOffLabel", activeLang);
+  soundBtn.title = label;
+  soundBtn.setAttribute("aria-label", label);
+  soundBtn.setAttribute("aria-pressed", isSoundOn() ? "true" : "false");
 }
 
 function renderTexts() {
@@ -791,8 +1016,18 @@ function renderTexts() {
     previewChip.classList.remove("hidden");
   }
 
-  document.getElementById("theme-toggle-btn").textContent = activeTheme === "dark" ? "☀️" : "🌙";
-  document.getElementById("open-dashboard-btn").textContent = `📊 ${t("dashboardShort", activeLang)}`;
+  const themeBtn = document.getElementById("theme-toggle-btn");
+  themeBtn.textContent = activeTheme === "dark" ? "☀️" : "🌙";
+  themeBtn.setAttribute("aria-label", t("toggleThemeAria", activeLang));
+
+  const dashBtn = document.getElementById("open-dashboard-btn");
+  dashBtn.replaceChildren(
+    el("span", { textContent: "📊", "aria-hidden": "true" }),
+    el("span", { className: "btn-label-full", textContent: t("dashboardShort", activeLang) })
+  );
+  dashBtn.setAttribute("aria-label", t("openDashAria", activeLang));
+
+  document.getElementById("corner-close-btn").setAttribute("aria-label", t("closeTabAria", activeLang));
   document.getElementById("shuffle-meme-btn").textContent = `🎲 ${t("shuffleMeme", activeLang)}`;
 
   document.getElementById("sigh-title").textContent = t("sighTitle", activeLang);
@@ -802,7 +1037,26 @@ function renderTexts() {
 
   document.getElementById("blockfit-title").textContent = t("blockFitTitle", activeLang);
   document.getElementById("blockfit-subtitle").textContent = t("blockFitSubtitle", activeLang);
+  const helpBtn = document.getElementById("blockfit-help-btn");
+  helpBtn.textContent = t("blockFitHelpBtn", activeLang);
+  helpBtn.setAttribute("aria-label", t("blockFitHelpAria", activeLang));
   document.getElementById("blockfit-rotate-btn").textContent = t("rotatePieceBtn", activeLang);
+  document.getElementById("blockfit-inline-hint-btn").textContent = t("blockFitHintBtn", activeLang);
+
+  // Block-Fit Tutorial Overlay strings
+  document.getElementById("bf-tut-title").textContent = t("blockFitTutorialTitle", activeLang);
+  document.getElementById("bf-tut-step-1").textContent = t("blockFitTutStep1", activeLang);
+  document.getElementById("bf-tut-step-2").textContent = t("blockFitTutStep2", activeLang);
+  document.getElementById("bf-tut-step-3").textContent = t("blockFitTutStep3", activeLang);
+  document.getElementById("bf-tut-leg-empty").textContent = t("blockFitTutLegendEmpty", activeLang);
+  document.getElementById("bf-tut-leg-fit").textContent = t("blockFitTutLegendFit", activeLang);
+  document.getElementById("bf-tut-leg-filled").textContent = t("blockFitTutLegendFilled", activeLang);
+  document.getElementById("bf-tut-gotit-btn").textContent = t("blockFitGotItBtn", activeLang);
+
+  // Calm time's up strings
+  document.getElementById("blockfit-timeout-title").textContent = t("blockFitTimesUpTitle", activeLang);
+  document.getElementById("blockfit-more-time-btn").textContent = t("blockFitMoreTimeBtn", activeLang);
+  document.getElementById("blockfit-continue-btn").textContent = t("blockFitContinueBtn", activeLang);
 
   document.getElementById("affect-title").textContent = t("affectTitle", activeLang);
   document.getElementById("affect-subtitle").textContent = t("affectSubtitle", activeLang);
@@ -812,15 +1066,9 @@ function renderTexts() {
   document.getElementById("action-subtitle").textContent = t("actionSubtitle", activeLang);
   document.getElementById("switch-hobby-btn").textContent = `🔀 ${t("switchHobby", activeLang)}`;
   document.getElementById("claim-reward-btn").textContent = t("claimRewardBtn", activeLang);
+  renderActionTimerBtn();
 
-  const surfOpen = !document.getElementById("deep-surf-box").classList.contains("hidden");
-  document.getElementById("toggle-deep-surf-btn").textContent = surfOpen
-    ? t("deepSurfCollapseBtn", activeLang)
-    : t("deepSurfExpandBtn", activeLang);
-  document.getElementById("cooldown-toggle-btn").textContent = cooldownInterval
-    ? t("stopCooldown", activeLang)
-    : t("startCooldown", activeLang);
-  document.getElementById("claim-deep-surf-btn").textContent = t("claimDeepSurfBtn", activeLang);
+  document.getElementById("victory-dash-btn").textContent = t("victoryOpenDashBtn", activeLang);
   document.getElementById("close-tab-btn").textContent = t("closeReturnBtn", activeLang);
 
   document.querySelectorAll(".lang-toggle button").forEach((b) => {
@@ -831,6 +1079,7 @@ function renderTexts() {
   renderWaveProgress();
   renderMeme();
   renderHobby();
+  if (currentStep === 1) updateSighVisual();
   if (currentStep === 2) renderBlockFit();
   if (currentStep === 3) renderAffectGrid();
   if (currentStep === 5) renderVictoryScreen();
@@ -870,17 +1119,45 @@ async function init() {
     currentHobbyIndex = Math.floor(Math.random() * appState.hobbies.length);
   }
 
+  let initialStep = 1;
+  if (isPreview) {
+    const requestedStep = Number(params.get("step"));
+    if (requestedStep >= 1 && requestedStep <= 5) {
+      initialStep = requestedStep;
+    }
+  }
+
   renderTexts();
-  goToStep(1);
+  goToStep(initialStep);
 
   document.getElementById("shuffle-meme-btn").addEventListener("click", () => {
     currentMeme = pickRandomMeme(currentMeme.id, Math.random, memePool);
     renderMeme();
   });
 
+  document.getElementById("pause-step-1-btn").addEventListener("click", () => {
+    sighPaused = !sighPaused;
+    updateSighVisual();
+  });
   document.getElementById("skip-step-1-btn").addEventListener("click", () => finishSighStep(false));
   document.getElementById("skip-step-2-btn").addEventListener("click", () => finishBlockFit(false));
   document.getElementById("skip-step-3-btn").addEventListener("click", () => goToStep(4));
+
+  document.getElementById("blockfit-help-btn").addEventListener("click", openTutorialOverlay);
+  document.getElementById("blockfit-pause-btn").addEventListener("click", () => {
+    bfPaused = !bfPaused;
+    renderBlockFitHeader();
+  });
+  document.getElementById("bf-tut-gotit-btn").addEventListener("click", dismissTutorialOverlay);
+  document.getElementById("blockfit-hint-btn").addEventListener("click", showValidHint);
+  document.getElementById("blockfit-inline-hint-btn").addEventListener("click", showValidHint);
+  document.getElementById("blockfit-more-time-btn").addEventListener("click", () => {
+    bfSecondsLeft = 30;
+    bfTimeExpired = false;
+    renderBlockFitHeader();
+    renderBlockFitFeedback();
+  });
+  document.getElementById("blockfit-continue-btn").addEventListener("click", () => finishBlockFit(false));
 
   document.getElementById("blockfit-rotate-btn").addEventListener("click", rotateSelectedPiece);
   document.getElementById("switch-hobby-btn").addEventListener("click", () => {
@@ -889,6 +1166,7 @@ async function init() {
       renderHobby();
     }
   });
+  document.getElementById("action-timer-btn").addEventListener("click", toggleActionTimer);
 
   document.getElementById("claim-reward-btn").addEventListener("click", completeRescueAndRevealVictory);
   document.getElementById("mystery-drop-card").addEventListener("click", () => {
@@ -898,13 +1176,9 @@ async function init() {
     }
   });
 
-  document.getElementById("toggle-deep-surf-btn").addEventListener("click", () => {
-    document.getElementById("deep-surf-box").classList.toggle("hidden");
-    renderTexts();
+  document.getElementById("victory-dash-btn").addEventListener("click", () => {
+    window.location.href = "dashboard.html";
   });
-  document.getElementById("cooldown-toggle-btn").addEventListener("click", toggleCooldown);
-  document.getElementById("claim-deep-surf-btn").addEventListener("click", claimDeepSurfWin);
-
   document.getElementById("close-tab-btn").addEventListener("click", handleCloseTab);
   document.getElementById("corner-close-btn").addEventListener("click", handleCloseTab);
   document.getElementById("open-dashboard-btn").addEventListener("click", () => {
@@ -933,8 +1207,26 @@ async function init() {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (currentStep === 2 && (e.key === "r" || e.key === "R")) {
+    if (currentStep !== 2) return;
+    if (e.key === "Escape" && bfTutorialOpen) {
+      dismissTutorialOverlay();
+      return;
+    }
+    if (e.key === "?") {
+      if (bfTutorialOpen) dismissTutorialOverlay();
+      else openTutorialOverlay();
+      return;
+    }
+    if (e.key === "r" || e.key === "R") {
       rotateSelectedPiece();
+    } else if (e.key === "1" || e.key === "2" || e.key === "3") {
+      const idx = Number(e.key) - 1;
+      if (bfRound?.pieces[idx] && !bfRound.pieces[idx].placed) {
+        bfSelectedIndex = idx;
+        bfHintCells = new Set();
+        bfFeedbackKind = "";
+        renderBlockFit();
+      }
     }
   });
 }

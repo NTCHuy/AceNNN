@@ -97,10 +97,25 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
   it("ensures Gradle build versions match compileSdk 34 compatibility guardrails", () => {
     const appGradle = fs.readFileSync(path.join(APP_DIR, "build.gradle.kts"), "utf8");
     assert.ok(appGradle.includes("compileSdk = 34"));
+    assert.ok(appGradle.includes('versionName = "0.4.2"'));
     assert.ok(appGradle.includes('kotlinCompilerExtensionVersion = "1.5.14"'));
     assert.ok(appGradle.includes("androidx.compose:compose-bom:2024.05.00"));
     assert.ok(appGradle.includes("androidx.core:core-ktx:1.13.1"));
     assert.ok(appGradle.includes("androidx.activity:activity-compose:1.9.0"));
+
+    const rescueScreen = fs.readFileSync(
+      path.join(APP_DIR, "src/main/java/org/acennn/android/ui/rescue/PanicRescueScreen.kt"),
+      "utf8"
+    );
+    assert.equal(rescueScreen.includes("deepSurfToggleBtn"), false);
+    assert.equal(rescueScreen.includes("onUrgeSurfed"), false);
+
+    const blockFitBoard = fs.readFileSync(
+      path.join(APP_DIR, "src/main/java/org/acennn/android/ui/components/MiniBlockFitBoard.kt"),
+      "utf8"
+    );
+    assert.ok(blockFitBoard.includes("tutorialOpen"));
+    assert.ok(blockFitBoard.includes("findNearestValidPlacement"));
   });
 
   it("ensures all Kotlin sources & test files exist cleanly with zero personal paths", () => {

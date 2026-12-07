@@ -90,7 +90,7 @@ Need an instant hardware Panic Button outside the browser (anywhere on your phon
 
 - **Hardware Shortcuts (everywhere on your phone):** Press **Vol Up + Vol Down** together (or switch to **3× Vol Down** in settings). Single volume taps keep working normally.
 - **Extra 1-Tap Triggers:** **Quick Settings Tile** (*"Focus Reset"*), **Home Widget**, and a bindable **Side Key / Double-Tap Power** shortcut activity (*"Focus Reset"*).
-- **Instant Pattern Interrupt (<100ms):** Pauses playing video/audio via transient `AudioFocus`, fires synchronized breathing haptics, backgrounds the triggering app, and immediately auto-starts the **4-Step Scientific Rescue Pipeline** + optional **Open Hobby App** launcher button.
+- **Instant Pattern Interrupt (<100ms):** Pauses playing video/audio via transient `AudioFocus`, fires synchronized breathing haptics, backgrounds the triggering app, and immediately auto-starts the **Unhurried 4-Step Scientific Rescue Pipeline** + optional **Open Hobby App** launcher button.
 - **Stealth & Privacy:** Switchable launcher icon/name (**AceNNN** ↔ **Focus Note**), `excludeFromRecents="true"`, `FLAG_SECURE` toggle, sound OFF by default, and `canRetrieveWindowContent="false"` (physically cannot read screen text).
 - **100% Compatible Backups:** Import/export the same `acennn_state_v1` JSON file (including Living Sanctuary XP & unlocked cute animals) with the Browser Extension.
 
@@ -139,39 +139,38 @@ Need an instant hardware Panic Button outside the browser (anywhere on your phon
 ### Safe 10-Second Test (Without Visiting Any Adult Site)
 1. Open the AceNNN **Dashboard → Blocklist & Friction**.
 2. Add `example.com` under **Custom Domains**.
-3. Open a new tab and visit `https://example.com` — AceNNN immediately opens the **4-Step Guided Rescue Pipeline** (awards preview XP toast, starts 2× Physiological Sigh, transitions smoothly through Mini Block-Fit, 1-Tap Affect Check-In, Micro-Action, and the Cute Animal Mystery Drop).
+3. Open a new tab and visit `https://example.com` — AceNNN immediately opens the **Unhurried 4-Step Guided Rescue Pipeline** (awards preview XP toast, starts 2× Double-Inhale Sigh with pause control, transitions cleanly through Mini Block-Fit with its step-by-step guide overlay, 1-Tap Check-In, 30s Real-Life Reset, and the Cute Animal Mystery Gift).
 4. Remove `example.com` when done testing.
 
 ---
 
-## Coding Meets Science: The 4-Step Rescue Pipeline
+## Coding Meets Science: The Unhurried 4-Step Rescue Pipeline
 
 Most blockers fail under acute urge spikes for two reasons:
-1. **Interaction friction:** Static block pages force an aroused user to stare at tiny toolbars and decide what to click.
+1. **Interaction friction & rush:** Static or rushed screens force an overwhelmed user to stare at tiny buttons or race against strict countdowns.
 2. **Shame-driven attrition:** Punitive "Day 0" streak resets trigger the *abstinence violation effect*, turning a minor slip into binge relapse.
 
-AceNNN replaces static buttons with a **zero-friction, auto-advancing 4-step behavioral protocol** engineered directly around empirical neuroscience:
+AceNNN replaces rushed, static buttons with an **accessible, zero-rush 4-step behavioral protocol** (WCAG AA+ contrast, ≥44px / 48dp touch targets, full keyboard/screen-reader support, and `prefers-reduced-motion` support) engineered directly around empirical neuroscience:
 
 ```mermaid
 flowchart LR
-    T["Domain Redirect / Hardware Panic (&lt;100ms)"] --> W["Instant Pull: +15 XP Wave Caught (+15 Late-Night Bonus)"]
-    W --> S1["1. Auto-Start: 2× Physiological Sigh + Meme (18s, 0 clicks)"]
-    S1 --> S2["2. Visuospatial Hijack: 5×5 Mini Block-Fit (~15–20s)"]
-    S2 --> S3["3. 1-Tap Affect Label: Name the Spark (Amgydala Downregulation)"]
-    S3 --> S4["4. If–Then Micro-Action (30s Hobby Pivot / App Launch)"]
-    S4 --> V["Victory: Cute Animal Mystery Drop + Living Sanctuary + Optional 10m Surf"]
+    T["Domain Redirect / Hardware Panic (&lt;100ms)"] --> W["Instant Pull: +15 XP Pause Caught (+15 Late-Night Bonus)"]
+    W --> S1["1. Unhurried Calm: 2× Double-Inhale Sigh + Meme (24s, Pauseable)"]
+    S1 --> S2["2. Brain Reset: 5×5 Mini Block-Fit (60s Relaxed + Guide Overlay + Smart Snap)"]
+    S2 --> S3["3. 1-Tap Check-In: Name What You Feel (Amygdala Downregulation)"]
+    S3 --> S4["4. If–Then Micro-Action (30s Hobby Pivot + Optional Timer / App Launch)"]
+    S4 --> V["Victory: Cute Animal Mystery Gift + Living Sanctuary (Zero Day-0 Reset)"]
 ```
 
 ### Empirical Science-to-Code Mapping
 
 | Behavioral / Neural Mechanism | Empirical Evidence | How AceNNN Engineers It | Implementation Files |
 | :--- | :--- | :--- | :--- |
-| **Autonomic Down-Regulation (Cyclic / Physiological Sigh)** | Double nasal inhale + extended exhale reduces autonomic arousal & beats mindfulness/box-breathing for daily mood gain (*Balban et al., 2023*). | **Zero-click auto-start** upon arrival: `3.0s` primary inhale → `1.5s` top-up inhale → `4.5s` exhale × 2 cycles with synchronized haptics & subtle skip after 3s. | [`extension/pages/redirect.js`](extension/pages/redirect.js)<br>[`android/.../PanicRescueScreen.kt`](android/app/src/main/java/org/acennn/android/ui/rescue/PanicRescueScreen.kt)<br>[`android/.../RescueAudioCue.kt`](android/app/src/main/java/org/acennn/android/panic/RescueAudioCue.kt) |
-| **Visuospatial Working-Memory Interference (`Mini Block-Fit`)** | Playing ~3–15s of spatial block-fitting (`Tetris`) competes for visuospatial working-memory bandwidth, starving intrusive craving imagery (*Skorka-Brown et al., 2015*). | Lightweight, solvable **5×5 tactile grid** + 3 rotatable polyomino pieces & line-clear rewards. Auto-advances on 3 placements or 20s timeout. | [`extension/lib/block-fit.js`](extension/lib/block-fit.js)<br>[`android/.../BlockFitEngine.kt`](android/app/src/main/java/org/acennn/android/data/BlockFitEngine.kt)<br>[`android/.../MiniBlockFitBoard.kt`](android/app/src/main/java/org/acennn/android/ui/components/MiniBlockFitBoard.kt) |
-| **Affect Labeling (`Name the Spark`)** | Putting feelings/triggers into concrete words reduces amygdala reactivity via right ventrolateral prefrontal recruitment (*Lieberman et al., 2007*). | 6 large 1-tap trigger tiles (*Bored, Stressed, Lonely, Tired, Autopilot, Anxious*) that log privately on-device and **auto-advance in one tap**. | [`extension/lib/presets.js`](extension/lib/presets.js)<br>[`extension/pages/redirect.js`](extension/pages/redirect.js)<br>[`android/.../PanicRescueScreen.kt`](android/app/src/main/java/org/acennn/android/ui/rescue/PanicRescueScreen.kt) |
-| **Implementation Intentions (`If–Then` Planning)** | Pre-committed *If–Then* stimulus-response cues automate action initiation when willpower is depleted (*Gollwitzer, 1999*). | Paired during onboarding and surfaced in Step 4 alongside a 1-tap **Open Hobby App** launcher (Duolingo, Kindle, Spotify) on Android. | [`extension/pages/onboarding.js`](extension/pages/onboarding.js)<br>[`android/.../PanicCoordinator.kt`](android/app/src/main/java/org/acennn/android/panic/PanicCoordinator.kt) |
+| **Autonomic Down-Regulation (Cyclic / Physiological Sigh)** | Double nasal inhale + extended exhale reduces autonomic arousal & beats mindfulness/box-breathing for daily mood gain (*Balban et al., 2023*). | **Zero-click auto-start** upon arrival: `3.5s` primary inhale → `1.5s` top-up inhale → `7.0s` slow exhale × 2 (`24s` unhurried), with `Pause / Resume`, synchronized haptics, and skip control. | [`extension/pages/redirect.js`](extension/pages/redirect.js)<br>[`android/.../PanicRescueScreen.kt`](android/app/src/main/java/org/acennn/android/ui/rescue/PanicRescueScreen.kt)<br>[`android/.../RescueAudioCue.kt`](android/app/src/main/java/org/acennn/android/panic/RescueAudioCue.kt) |
+| **Visuospatial Working-Memory Interference (`Mini Block-Fit`)** | Playing ~3–15s of spatial block-fitting (`Tetris`) competes for visuospatial working-memory bandwidth, starving intrusive craving imagery (*Skorka-Brown et al., 2015*). | Solvable **5×5 tactile grid** + 3 rotatable polyomino pieces, **interactive first-play tutorial overlay**, forgiving **Smart Snap** placement, Arrow/Enter/`R` keyboard control, valid-spot hints, and a **60s pauseable timer** that never kicks you out at 0. | [`extension/lib/block-fit.js`](extension/lib/block-fit.js)<br>[`android/.../BlockFitEngine.kt`](android/app/src/main/java/org/acennn/android/data/BlockFitEngine.kt)<br>[`android/.../MiniBlockFitBoard.kt`](android/app/src/main/java/org/acennn/android/ui/components/MiniBlockFitBoard.kt) |
+| **Affect Labeling (`Quick 1-Tap Check-In`)** | Putting feelings/triggers into concrete words reduces amygdala reactivity via right ventrolateral prefrontal recruitment (*Lieberman et al., 2007*). | 6 large 1-tap trigger tiles (*Bored, Stressed, Lonely, Tired, Autopilot, Anxious*) that log privately on-device and **advance gently in one tap**. | [`extension/lib/presets.js`](extension/lib/presets.js)<br>[`extension/pages/redirect.js`](extension/pages/redirect.js)<br>[`android/.../PanicRescueScreen.kt`](android/app/src/main/java/org/acennn/android/ui/rescue/PanicRescueScreen.kt) |
+| **Implementation Intentions (`If–Then` Planning)** | Pre-committed *If–Then* stimulus-response cues automate action initiation when willpower is depleted (*Gollwitzer, 1999*). | Paired during onboarding and surfaced in Step 4 with an **optional 30s helper timer** and a 1-tap **Open Hobby App** launcher (Duolingo, Kindle, Spotify) on Android. | [`extension/pages/onboarding.js`](extension/pages/onboarding.js)<br>[`android/.../PanicCoordinator.kt`](android/app/src/main/java/org/acennn/android/panic/PanicCoordinator.kt) |
 | **The Power of Kawaii (`Cute Animal Rewards`)** | Viewing cute animal images narrows attentional focus and promotes careful behavioral control (*Nittono et al., 2012*). | Completing Step 4 unlocks collectible **Cute Animal Reward Cards** (*Sunny Shiba, Cozy Red Panda, Floating Sea Otter, Raincoat Duckling, Mochi Bunny, Matcha Cat Loaf*) that also join your meme deck. | [`extension/lib/cute-animals.js`](extension/lib/cute-animals.js)<br>[`android/.../CuteAnimalArt.kt`](android/app/src/main/java/org/acennn/android/ui/components/CuteAnimalArt.kt) |
-| **Mindful Urge Surfing (`10m Deep Surf`)** | Observing cravings rise and peak without reacting weakens conditioned urges (*Bowen & Marlatt, 2009*). | Lives cleanly on the **Victory screen** as a `10:00` countdown escape valve worth `+40 Bonus XP` for persistent waves. | [`extension/pages/redirect.js`](extension/pages/redirect.js)<br>[`android/.../PanicRescueScreen.kt`](android/app/src/main/java/org/acennn/android/ui/rescue/PanicRescueScreen.kt) |
 | **Anti-Shame SDT Gamification (`Living Sanctuary`)** | Intrinsic motivation (Autonomy, Competence, Relatedness; *Deci & Ryan, 2000*) and White-Hat gamified resilience lower dropout vs. static tools (*Litvin et al., 2020*). | **6 cumulative Ranks** and a **7-stage Living Sanctuary** (*Moss Stone → Starry Aurora*) + guilt-free Daily Quests & unlockable Palettes. **XP never resets to zero.** | [`extension/lib/gamification.js`](extension/lib/gamification.js)<br>[`extension/lib/sanctuary-art.js`](extension/lib/sanctuary-art.js)<br>[`android/.../Gamification.kt`](android/app/src/main/java/org/acennn/android/data/Gamification.kt)<br>[`android/.../LivingSanctuaryArt.kt`](android/app/src/main/java/org/acennn/android/ui/components/LivingSanctuaryArt.kt) |
 
 ---
@@ -206,10 +205,9 @@ Read the full privacy specification in [PRIVACY.md](PRIVACY.md).
 ## Peer-Reviewed References
 
 1. **Balban, M. Y., Neri, E., Kogon, M. M., Weed, L., Nouriani, B., Jo, B., Holl, G., Zeitzer, J. M., Spiegel, D., & Huberman, A. D. (2023).** Brief structured respiration practices enhance mood and reduce physiological arousal. *Cell Reports Medicine*, *4*(1), 100895. https://doi.org/10.1016/j.xcrm.2022.100895
-2. **Bowen, S., & Marlatt, A. (2009).** Surfing the urge: Brief mindfulness-based intervention for college student smokers. *Psychology of Addictive Behaviors*, *23*(4), 666–671. https://doi.org/10.1037/a0017127
-3. **Gollwitzer, P. M. (1999).** Implementation intentions: Strong effects of simple plans. *American Psychologist*, *54*(7), 493–503. https://doi.org/10.1037/0003-066X.54.7.493
-4. **Lieberman, M. D., Eisenberger, N. I., Crockett, M. J., Tom, S. M., Pfeifer, J. H., & Way, B. M. (2007).** Putting feelings into words: Affect labeling disrupts amygdala activity in response to affective stimuli. *Psychological Science*, *18*(5), 421–428. https://doi.org/10.1111/j.1467-9280.2007.01916.x
-5. **Litvin, S., Saunders, R., Maier, M. A., & Lüttke, S. (2020).** Gamification as an approach to improve resilience and reduce attrition in mobile mental health interventions: A randomized controlled trial. *PLOS ONE*, *15*(9), e0237220. https://doi.org/10.1371/journal.pone.0237220
-6. **Nittono, H., Fukushima, M., Yano, A., & Moriya, H. (2012).** The power of kawaii: Viewing cute images promotes a careful behavior and narrows attentional focus. *PLOS ONE*, *7*(9), e46362. https://doi.org/10.1371/journal.pone.0046362
-7. **Ryan, R. M., & Deci, E. L. (2000).** Self-determination theory and the facilitation of intrinsic motivation, social development, and well-being. *American Psychologist*, *55*(1), 68–78. https://doi.org/10.1037/0003-066X.55.1.68
-8. **Skorka-Brown, J., Andrade, J., Whalley, B., & May, J. (2015).** Playing Tetris decreases drug and other cravings in real world settings. *Addictive Behaviors*, *51*, 165–170. https://doi.org/10.1016/j.addbeh.2015.07.020
+2. **Gollwitzer, P. M. (1999).** Implementation intentions: Strong effects of simple plans. *American Psychologist*, *54*(7), 493–503. https://doi.org/10.1037/0003-066X.54.7.493
+3. **Lieberman, M. D., Eisenberger, N. I., Crockett, M. J., Tom, S. M., Pfeifer, J. H., & Way, B. M. (2007).** Putting feelings into words: Affect labeling disrupts amygdala activity in response to affective stimuli. *Psychological Science*, *18*(5), 421–428. https://doi.org/10.1111/j.1467-9280.2007.01916.x
+4. **Litvin, S., Saunders, R., Maier, M. A., & Lüttke, S. (2020).** Gamification as an approach to improve resilience and reduce attrition in mobile mental health interventions: A randomized controlled trial. *PLOS ONE*, *15*(9), e0237220. https://doi.org/10.1371/journal.pone.0237220
+5. **Nittono, H., Fukushima, M., Yano, A., & Moriya, H. (2012).** The power of kawaii: Viewing cute images promotes a careful behavior and narrows attentional focus. *PLOS ONE*, *7*(9), e46362. https://doi.org/10.1371/journal.pone.0046362
+6. **Ryan, R. M., & Deci, E. L. (2000).** Self-determination theory and the facilitation of intrinsic motivation, social development, and well-being. *American Psychologist*, *55*(1), 68–78. https://doi.org/10.1037/0003-066X.55.1.68
+7. **Skorka-Brown, J., Andrade, J., Whalley, B., & May, J. (2015).** Playing Tetris decreases drug and other cravings in real world settings. *Addictive Behaviors*, *51*, 165–170. https://doi.org/10.1016/j.addbeh.2015.07.020

@@ -48,14 +48,14 @@ export const MEMES = [
   },
   {
     id: "capybara-surf",
-    tag: { en: "URGE SURFING 101", vi: "LƯỚT SÓNG CẢM XÚC" },
+    tag: { en: "CALM RESET 101", vi: "HẠ NHIỆT CẢM XÚC" },
     headline: {
       en: "Be like the zen capybara.",
       vi: "Bình tĩnh như chú Capybara này nhé.",
     },
     punchline: {
-      en: "Cravings are just ocean waves: they peak in ~10 minutes and crash on their own if you don't feed them.",
-      vi: "Cơn thôi thúc chỉ giống một con sóng thôi: lên đỉnh khoảng 10 phút rồi tự tan nếu mình không chạy theo nó.",
+      en: "Strong impulses pass on their own when you pause, breathe, and give your hands something calmer to do.",
+      vi: "Cơn bốc đồng chỉ thoáng qua nếu bạn dừng lại hít thở và chuyển sang một việc nhỏ bình yên hơn.",
     },
     svg: `<svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid meet" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <defs>

@@ -10,6 +10,7 @@ import {
   rollMysteryDrop,
   awardRescueXp,
   setActivePalette,
+  setBlockFitTutorialSeen,
 } from "../extension/lib/gamification.js";
 import { buildMemePool } from "../extension/lib/memes.js";
 import { createDefaultState, validateImportPayload } from "../extension/lib/storage.js";
@@ -90,5 +91,10 @@ describe("gamification, anti-shame ranks & cute rewards", () => {
 
     const equipped = setActivePalette(res.data, "amber_lantern");
     assert.equal(equipped.gamification.activePalette, "sage_forest");
+
+    assert.equal(res.data.gamification.blockFitTutorialSeen, false);
+    assert.equal(XP_RULES.DEEP_SURF_DONE, undefined);
+    const seen = setBlockFitTutorialSeen(res.data, true);
+    assert.equal(seen.gamification.blockFitTutorialSeen, true);
   });
 });

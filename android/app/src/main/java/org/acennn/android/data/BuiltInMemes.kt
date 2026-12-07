@@ -44,14 +44,14 @@ val BUILTIN_MEMES: List<BuiltInMemeSpec> = listOf(
     ),
     BuiltInMemeSpec(
         id = "capybara-surf",
-        tag = LocalizedString("URGE SURFING 101", "LƯỚT SÓNG CẢM XÚC"),
+        tag = LocalizedString("CALM RESET 101", "HẠ NHIỆT CẢM XÚC"),
         headline = LocalizedString(
             "Be like the zen capybara.",
             "Bình tĩnh như chú Capybara này nhé.",
         ),
         punchline = LocalizedString(
-            "Cravings are just ocean waves: they peak in ~10 minutes and crash on their own if you don't feed them.",
-            "Cơn thôi thúc chỉ giống một con sóng thôi: lên đỉnh khoảng 10 phút rồi tự tan nếu mình không chạy theo nó.",
+            "Strong impulses pass on their own when you pause, breathe, and give your hands something calmer to do.",
+            "Cơn bốc đồng chỉ thoáng qua nếu bạn dừng lại hít thở và chuyển sang một việc nhỏ bình yên hơn.",
         ),
     ),
     BuiltInMemeSpec(

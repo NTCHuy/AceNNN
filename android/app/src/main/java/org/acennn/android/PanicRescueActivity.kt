@@ -17,7 +17,6 @@ import org.acennn.android.data.XpRules
 import org.acennn.android.data.awardRescueXp
 import org.acennn.android.data.recordActionCompleted
 import org.acennn.android.data.recordTrigger
-import org.acennn.android.data.recordUrgeSurfed
 import org.acennn.android.panic.PanicCoordinator
 import org.acennn.android.stealth.StealthIconManager
 import org.acennn.android.ui.i18n.stringsFor
@@ -87,11 +86,14 @@ class PanicRescueActivity : ComponentActivity() {
                             }
                         }
                     },
-                    onUrgeSurfed = {
+                    onMarkBlockFitTutorialSeen = {
                         lifecycleScope.launch {
                             repo.updateState { current ->
-                                val surfed = recordUrgeSurfed(current)
-                                awardRescueXp(surfed, amount = XpRules.DEEP_SURF_DONE).nextState
+                                if (current.gamification.blockFitTutorialSeen) {
+                                    current
+                                } else {
+                                    current.copy(gamification = current.gamification.copy(blockFitTutorialSeen = true))
+                                }
                             }
                         }
                     },

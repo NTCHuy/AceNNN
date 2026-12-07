@@ -23,6 +23,7 @@ data class GamificationState(
     val unlockedRewards: List<String> = listOf("palette_sage_forest"),
     val activePalette: String = "sage_forest",
     val soundEnabled: Boolean = false,
+    val blockFitTutorialSeen: Boolean = false,
     val dailyQuests: DailyQuestsState = DailyQuestsState(),
 )
 
@@ -105,7 +106,6 @@ object XpRules {
     const val BLOCK_FIT_LINE_BONUS = 10
     const val TRIGGER_LABELED = 15
     const val MICRO_ACTION_DONE = 60
-    const val DEEP_SURF_DONE = 40
     const val DAILY_QUEST_BONUS = 50
     const val DUPLICATE_SPARK_XP = 25
 }

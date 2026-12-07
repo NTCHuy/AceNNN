@@ -42,6 +42,33 @@ export function canPlacePiece(board, cells, originRow, originCol) {
   return true;
 }
 
+/**
+ * Forgiving "Smart Snap" placement helper:
+ * First checks exact origin `(tapRow, tapCol)`. If that does not fit (e.g., user tapped the
+ * middle of a shape or near the right/bottom edge), shifts the origin by each cell offset so
+ * the tapped square becomes part of the placed piece whenever valid.
+ */
+export function findNearestValidPlacement(board, cells, tapRow, tapCol) {
+  if (!Array.isArray(cells) || cells.length === 0) return null;
+  if (canPlacePiece(board, cells, tapRow, tapCol)) {
+    return { originRow: tapRow, originCol: tapCol, snapped: false };
+  }
+  let best = null;
+  let bestDist = Infinity;
+  for (const [dr, dc] of cells) {
+    const candR = tapRow - dr;
+    const candC = tapCol - dc;
+    if (canPlacePiece(board, cells, candR, candC)) {
+      const dist = Math.abs(dr) + Math.abs(dc);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = { originRow: candR, originCol: candC, snapped: true };
+      }
+    }
+  }
+  return best;
+}
+
 export function placePiece(board, cells, originRow, originCol, colorIdx = 0) {
   if (!canPlacePiece(board, cells, originRow, originCol)) {
     return null;

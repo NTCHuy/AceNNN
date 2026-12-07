@@ -69,6 +69,12 @@ fun cloneBoard(board: List<IntArray>): List<IntArray> {
     return board.map { it.copyOf() }
 }
 
+data class SmartSnapPlacement(
+    val originRow: Int,
+    val originCol: Int,
+    val snapped: Boolean,
+)
+
 fun canPlacePiece(
     board: List<IntArray>,
     cells: List<BlockCell>,
@@ -85,6 +91,36 @@ fun canPlacePiece(
         if (board[r][c] != -1) return false
     }
     return true
+}
+
+/**
+ * Forgiving "Smart Snap" placement helper: tries (tapRow, tapCol) directly first,
+ * then checks nearby anchor offsets so tapping any cell of the intended shape near an edge snaps in.
+ */
+fun findNearestValidPlacement(
+    board: List<IntArray>,
+    cells: List<BlockCell>,
+    tapRow: Int,
+    tapCol: Int,
+): SmartSnapPlacement? {
+    if (cells.isEmpty()) return null
+    if (canPlacePiece(board, cells, tapRow, tapCol)) {
+        return SmartSnapPlacement(tapRow, tapCol, snapped = false)
+    }
+    var best: SmartSnapPlacement? = null
+    var bestDist = Int.MAX_VALUE
+    for (cell in cells) {
+        val candR = tapRow - cell.row
+        val candC = tapCol - cell.col
+        if (canPlacePiece(board, cells, candR, candC)) {
+            val dist = kotlin.math.abs(cell.row) + kotlin.math.abs(cell.col)
+            if (dist < bestDist) {
+                bestDist = dist
+                best = SmartSnapPlacement(candR, candC, snapped = true)
+            }
+        }
+    }
+    return best
 }
 
 fun placePiece(

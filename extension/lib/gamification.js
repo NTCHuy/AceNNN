@@ -25,7 +25,6 @@ export const XP_RULES = {
   BLOCK_FIT_LINE_BONUS: 10,
   TRIGGER_LABELED: 15,
   MICRO_ACTION_DONE: 60,
-  DEEP_SURF_DONE: 40,
   DAILY_QUEST_BONUS: 50,
   DUPLICATE_SPARK_XP: 25,
 };
@@ -116,6 +115,7 @@ export function createDefaultGamification(dateKey = toDateKey()) {
     unlockedRewards: ["palette_sage_forest"],
     activePalette: "sage_forest",
     soundEnabled: false,
+    blockFitTutorialSeen: false,
     dailyQuests: {
       dateKey,
       caughtWave: false,
@@ -141,6 +141,7 @@ export function normalizeGamification(raw, fallbackDateKey = toDateKey()) {
     unlockedRewards: unlocked,
     activePalette: paletteId,
     soundEnabled: Boolean(raw.soundEnabled),
+    blockFitTutorialSeen: Boolean(raw.blockFitTutorialSeen),
     dailyQuests: {
       dateKey: typeof dq.dateKey === "string" && dq.dateKey ? dq.dateKey : fallbackDateKey,
       caughtWave: Boolean(dq.caughtWave),
@@ -309,5 +310,13 @@ export function setSoundEnabled(state, enabled) {
   return {
     ...state,
     gamification: { ...gami, soundEnabled: Boolean(enabled) },
+  };
+}
+
+export function setBlockFitTutorialSeen(state, seen = true) {
+  const gami = normalizeGamification(state.gamification);
+  return {
+    ...state,
+    gamification: { ...gami, blockFitTutorialSeen: Boolean(seen) },
   };
 }
