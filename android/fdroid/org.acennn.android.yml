@@ -19,6 +19,8 @@ Builds:
     subdir: android/app
     gradle:
       - yes
+    scanignore:
+      - package.json
 
 AutoUpdateMode: Version v%v
 UpdateCheckMode: Tags ^v[0-9.]+$

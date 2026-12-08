@@ -42,12 +42,14 @@ jobs:
 
       - name: Install fdroidserver & expose Android build-tools
         run: |
-          pip install --upgrade pip fdroidserver
+          pip install --upgrade pip
+          pip install git+https://gitlab.com/fdroid/fdroidserver.git git+https://gitlab.com/fdroid/gradlew-fdroid.git
           BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
           if [ -n "$BUILD_TOOLS_DIR" ]; then
             echo "$BUILD_TOOLS_DIR" >> "$GITHUB_PATH"
           fi
           fdroid --version
+          which gradlew-fdroid
 
       - name: Prepare ephemeral F-Droid check workspace & lint recipe
         run: |
@@ -102,10 +104,14 @@ jobs:
           PY
           cd /tmp/fdroid-check
           set -o pipefail
-          fdroid build --no-tarball --verbose --latest org.acennn.android 2>&1 | tee /tmp/fdroid-check/fdroid-build.log
+          fdroid build --no-tarball --verbose --stop --latest org.acennn.android 2>&1 | tee /tmp/fdroid-check/fdroid-build.log
           fdroid scanner --verbose org.acennn.android 2>&1 | tee /tmp/fdroid-check/fdroid-scanner.log
           ls -la /tmp/fdroid-check/unsigned/
           test -n "$(find /tmp/fdroid-check/unsigned -maxdepth 1 -name '*.apk' -print -quit)"
+          if grep -qE "Scanner found [1-9]|^.*ERROR:" /tmp/fdroid-check/fdroid-scanner.log; then
+            echo "F-Droid scanner reported problems." >&2
+            exit 1
+          fi
 
       - name: Upload F-Droid verification logs
         if: always()

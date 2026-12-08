@@ -39,11 +39,13 @@ jobs:
 
       - name: Install fdroidserver & expose Android build-tools
         run: |
-          pip install --upgrade pip fdroidserver
+          pip install --upgrade pip
+          pip install git+https://gitlab.com/fdroid/fdroidserver.git
           BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
           if [ -n "$BUILD_TOOLS_DIR" ]; then
             echo "$BUILD_TOOLS_DIR" >> "$GITHUB_PATH"
           fi
+          fdroid --version
 
       - name: Decode release keystore & compute SHA-256 fingerprint
         env:
@@ -84,7 +86,7 @@ jobs:
           ACENNN_KEY_PASSWORD: ${{ secrets.ACENNN_KEY_PASSWORD }}
         run: |
           rm -rf /tmp/fdroid-pages
-          mkdir -p /tmp/fdroid-pages/config /tmp/fdroid-pages/repo /tmp/fdroid-pages/metadata/org.acennn.android
+          mkdir -p /tmp/fdroid-pages/config /tmp/fdroid-pages/repo/icons /tmp/fdroid-pages/metadata/org.acennn.android
 
           python3 - <<'PY'
           import json
@@ -138,7 +140,7 @@ jobs:
               "sdk_path": os.environ["ANDROID_HOME"],
               "repo_url": f"https://{owner_lower}.github.io/{repo_name}/fdroid/repo",
               "repo_name": "AceNNN F-Droid Repo",
-              "repo_icon": "repo-icon.png",
+              "repo_icon": "icon.png",
               "repo_description": "Official F-Droid repository for AceNNN.",
               "archive_older": 0,
               "keystore": os.path.join(os.environ["RUNNER_TEMP"], "acennn-release.jks"),
@@ -178,9 +180,10 @@ jobs:
           for locale_dir in /tmp/fdroid-pages/metadata/org.acennn.android/*/; do
             if [ -d "${locale_dir}images" ]; then
               cp -r "${locale_dir}images/"* "${locale_dir}"
+              rm -rf "${locale_dir}images"
             fi
           done
-          cp fastlane/metadata/android/en-US/images/icon.png /tmp/fdroid-pages/repo-icon.png
+          cp fastlane/metadata/android/en-US/images/icon.png /tmp/fdroid-pages/repo/icons/icon.png
 
           cd /tmp/fdroid-pages
           fdroid update --verbose

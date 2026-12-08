@@ -190,9 +190,13 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
     assert.ok(fs.existsSync(path.join(fastlaneRoot, "en-US/images/featureGraphic.png")));
 
     const fdroidYml = fs.readFileSync(path.resolve("android/fdroid/org.acennn.android.yml"), "utf8");
+    assert.ok(fdroidYml.includes("Sports & Health"));
+    assert.ok(fdroidYml.includes("Habit Tracker"));
     assert.ok(fdroidYml.includes("subdir: android/app"));
     assert.ok(fdroidYml.includes("commit: v0.4.4"));
     assert.ok(fdroidYml.includes("AutoUpdateMode: Version v%v"));
+    assert.ok(fdroidYml.includes("scanignore:"));
+    assert.ok(fdroidYml.includes("- package.json"));
 
     const readmeVi = fs.readFileSync(path.resolve("README.vi.md"), "utf8");
     assert.ok(readmeVi.includes("[English](README.md)"));
@@ -201,14 +205,20 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
       path.resolve(".github/workflows/fdroid-check.yml"),
       "utf8"
     );
+    assert.ok(fdroidCheckWorkflow.includes("git+https://gitlab.com/fdroid/fdroidserver.git"));
+    assert.ok(fdroidCheckWorkflow.includes("antiFeatures.yml"));
+    assert.ok(fdroidCheckWorkflow.includes('entry.pop("icon", None)'));
     assert.ok(fdroidCheckWorkflow.includes("fdroid lint"));
-    assert.ok(fdroidCheckWorkflow.includes("fdroid build"));
+    assert.ok(fdroidCheckWorkflow.includes("fdroid build --no-tarball --verbose --stop"));
     assert.ok(fdroidCheckWorkflow.includes("fdroid scanner"));
 
     const fdroidRepoWorkflow = fs.readFileSync(
       path.resolve(".github/workflows/fdroid-repo.yml"),
       "utf8"
     );
+    assert.ok(fdroidRepoWorkflow.includes("git+https://gitlab.com/fdroid/fdroidserver.git"));
+    assert.ok(fdroidRepoWorkflow.includes("antiFeatures.yml"));
+    assert.ok(fdroidRepoWorkflow.includes("/tmp/fdroid-pages/repo/icons/icon.png"));
     assert.ok(fdroidRepoWorkflow.includes("fdroid update"));
     assert.ok(fdroidRepoWorkflow.includes("actions/deploy-pages"));
   });
