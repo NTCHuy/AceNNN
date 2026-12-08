@@ -94,10 +94,18 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
     }
   });
 
-  it("enforces Gradle build versions and v0.4.3 Android reliability + drag upgrades", () => {
+  it("enforces Gradle build versions, F-Droid compliance, and v0.4.4 Android upgrades", () => {
     const appGradle = fs.readFileSync(path.join(APP_DIR, "build.gradle.kts"), "utf8");
     assert.ok(appGradle.includes("compileSdk = 34"));
-    assert.ok(appGradle.includes('versionName = "0.4.3"'));
+    assert.ok(appGradle.includes("versionCode = 6"));
+    assert.ok(appGradle.includes('versionName = "0.4.4"'));
+    assert.ok(appGradle.includes("includeInApk = false"));
+    assert.ok(appGradle.includes("includeInBundle = false"));
+    assert.equal(
+      appGradle.includes('signingConfigs.getByName("debug")'),
+      false,
+      "Release build must not fallback to debug keystore for F-Droid compliance"
+    );
     assert.ok(appGradle.includes('kotlinCompilerExtensionVersion = "1.5.14"'));
     assert.ok(appGradle.includes("androidx.compose:compose-bom:2024.05.00"));
     assert.ok(appGradle.includes("androidx.core:core-ktx:1.13.1"));
@@ -153,6 +161,41 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
     );
     assert.ok(dashboard.includes("advancedExpanded"));
     assert.ok(dashboard.includes("widgetPromptDismissed"));
+  });
+
+  it("includes F-Droid recipe, valid Fastlane metadata (EN + VI), and Vietnamese README", () => {
+    const fastlaneRoot = path.resolve("fastlane/metadata/android");
+    for (const locale of ["en-US", "vi"]) {
+      const dir = path.join(fastlaneRoot, locale);
+      const title = fs.readFileSync(path.join(dir, "title.txt"), "utf8").trim();
+      const shortDesc = fs.readFileSync(path.join(dir, "short_description.txt"), "utf8").trim();
+      const fullDesc = fs.readFileSync(path.join(dir, "full_description.txt"), "utf8").trim();
+      const changelog5 = fs.readFileSync(path.join(dir, "changelogs/5.txt"), "utf8").trim();
+      const changelog6 = fs.readFileSync(path.join(dir, "changelogs/6.txt"), "utf8").trim();
+
+      assert.ok(title.length > 0 && title.length <= 30, `${locale} title exceeds 30 chars`);
+      assert.ok(
+        shortDesc.length > 0 && shortDesc.length <= 80,
+        `${locale} short_description exceeds 80 chars (${shortDesc.length})`
+      );
+      assert.ok(
+        fullDesc.length > 0 && fullDesc.length <= 4000,
+        `${locale} full_description exceeds 4000 chars`
+      );
+      assert.ok(changelog5.length > 0 && changelog5.length <= 500, `${locale} changelog 5 exceeds 500 chars`);
+      assert.ok(changelog6.length > 0 && changelog6.length <= 500, `${locale} changelog 6 exceeds 500 chars`);
+    }
+
+    assert.ok(fs.existsSync(path.join(fastlaneRoot, "en-US/images/icon.png")));
+    assert.ok(fs.existsSync(path.join(fastlaneRoot, "en-US/images/featureGraphic.png")));
+
+    const fdroidYml = fs.readFileSync(path.resolve("android/fdroid/org.acennn.android.yml"), "utf8");
+    assert.ok(fdroidYml.includes("subdir: android/app"));
+    assert.ok(fdroidYml.includes("commit: v0.4.4"));
+    assert.ok(fdroidYml.includes("AutoUpdateMode: Version v%v"));
+
+    const readmeVi = fs.readFileSync(path.resolve("README.vi.md"), "utf8");
+    assert.ok(readmeVi.includes("[English](README.md)"));
   });
 
   it("ensures all Kotlin sources & test files exist cleanly with zero personal paths", () => {

@@ -1,0 +1,3 @@
+- Prepared Android build for F-Droid distribution: removed proprietary Google DependencyInfo metadata from release APKs and kept release builds cleanly unsigned when no local signing keystore is configured.
+- Added full Fastlane English and Vietnamese metadata and F-Droid build recipe.
+- Added Vietnamese documentation (README.vi.md).

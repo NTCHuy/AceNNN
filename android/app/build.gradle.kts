@@ -14,13 +14,19 @@ android {
         applicationId = "org.acennn.android"
         minSdk = 26
         targetSdk = 34
-        versionCode = 5
-        versionName = "0.4.3"
+        versionCode = 6
+        versionName = "0.4.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
+    }
+
+    dependenciesInfo {
+        // Exclude Google Play proprietary encrypted DependencyInfo block for F-Droid & Reproducible Builds
+        includeInApk = false
+        includeInBundle = false
     }
 
     val keystorePath = System.getenv("ACENNN_KEYSTORE_PATH")
@@ -47,10 +53,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = if (!keystorePath.isNullOrBlank() && File(keystorePath).exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // Only sign when a release keystore is explicitly provided; otherwise keep unsigned for F-Droid
+            if (!keystorePath.isNullOrBlank() && File(keystorePath).exists()) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
         debug {

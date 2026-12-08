@@ -1,0 +1,5 @@
+- Home Screen Widget & Control Center Tile ("Focus Reset") as primary 1-tap triggers; Volume-key shortcut moved to Advanced Settings.
+- Multiple reason-matched If-Then profiles linked to Step 3 check-ins.
+- Mini Block-Fit drag-and-drop with live board shadow and animations.
+- Fixed Media audio cues & VibrationAttributes haptics, plus Test Sound & Vibration button.
+- Removed top-bar close button during Rescue to keep flow focused.

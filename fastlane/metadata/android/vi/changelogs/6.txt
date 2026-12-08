@@ -1,0 +1,3 @@
+- Chuẩn hóa cấu hình build Android cho F-Droid: loại bỏ khối metadata DependencyInfo của Google khỏi APK và xuất APK release chưa ký sạch khi không có keystore cục bộ.
+- Bổ sung đầy đủ metadata Fastlane tiếng Anh / tiếng Việt và công thức F-Droid.
+- Thêm tài liệu hướng dẫn tiếng Việt (README.vi.md).

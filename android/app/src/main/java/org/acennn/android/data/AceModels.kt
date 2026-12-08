@@ -138,7 +138,7 @@ data class AceEvent(
 
 @Serializable
 data class AceState(
-    val version: String = "0.4.3",
+    val version: String = "0.4.4",
     val language: String = "en",
     val theme: String = "auto",
     val onboardingCompleted: Boolean = false,
@@ -259,7 +259,7 @@ fun createDefaultState(lang: String = "en"): AceState {
         "I catch myself doomscrolling out of boredom"
     }
     return AceState(
-        version = "0.4.3",
+        version = "0.4.4",
         language = normalizedLang,
         theme = "auto",
         onboardingCompleted = false,
@@ -605,7 +605,7 @@ fun validateAndParseImportJson(rawJson: String): ImportValidationResult {
             ?: normalizedProfiles.first()
 
         val sanitized = parsed.copy(
-            version = "0.4.3",
+            version = "0.4.4",
             language = lang,
             theme = validTheme,
             hobbies = if (parsed.hobbies.isNotEmpty()) parsed.hobbies else defaults.hobbies,
@@ -630,5 +630,5 @@ fun validateAndParseImportJson(rawJson: String): ImportValidationResult {
 }
 
 fun encodeStateForExport(state: AceState): String {
-    return AceJson.encodeToString(state.copy(version = "0.4.3"))
+    return AceJson.encodeToString(state.copy(version = "0.4.4"))
 }

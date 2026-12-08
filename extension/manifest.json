@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AceNNN",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "Free, open-source, local-first anti-shame blocker that gently redirects urges into 30-second positive habits.",
   "permissions": [
     "declarativeNetRequest",

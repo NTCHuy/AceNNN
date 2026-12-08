@@ -17,3 +17,8 @@ android/.idea/
 *.aab
 *.keystore
 *.jks
+*.p12
+*.b64
+*.pem
+*.key
+.signing/

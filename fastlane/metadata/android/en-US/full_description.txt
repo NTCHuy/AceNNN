@@ -1,0 +1,16 @@
+AceNNN is a free, open-source, 100% local-first anti-shame focus reset companion. Zero accounts, zero telemetry, zero central servers, and zero punitive "Day 0" streak resets.
+
+Unhurried 4-Step Rescue Pipeline:
+- 1. Double-Inhale Sigh (24s, pauseable): Autonomic nervous system down-regulation with optional soothing audio cues and gentle haptics.
+- 2. Mini Block-Fit (60s, relaxed): 5x5 tactile block puzzle with smooth drag-and-drop, live board shadow, smart snap, keyboard/tap controls, and an interactive guide overlay to quiet craving imagery.
+- 3. 1-Tap Check-In: Label what triggered the urge (Bored, Stressed, Lonely, Tired, Autopilot, Anxious) locally on your device.
+- 4. Reason-Matched If-Then Reset: Loads your matching If-Then profile and micro-action, with an optional 30-second helper timer and 1-tap hobby app launcher.
+
+Reliable 1-Tap Triggers Anywhere on Your Phone:
+- Built-in Home Screen Widget and Control Center / Quick Settings Tile ("Focus Reset"), plus a bindable Side Key / Double-Tap Power launcher shortcut.
+- Optional Volume-key hardware combos (Vol Up + Vol Down or 3x Vol Down) in Advanced Settings.
+
+Anti-Shame Progression & Privacy:
+- Earn Living Sanctuary XP and unlock collectible cute animal cards without ever losing progress on a slip.
+- Switchable stealth launcher icon and name (AceNNN or Focus Note), hidden from Recent Apps, with shared JSON backup compatibility with the AceNNN browser extension.
+- Optional SFW community meme feeds remain off unless you turn them on; AccessibilityService uses canRetrieveWindowContent="false" and never reads screen text.

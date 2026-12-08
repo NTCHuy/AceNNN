@@ -1,0 +1,16 @@
+AceNNN là ứng dụng hỗ trợ ngắt thói quen bốc đồng và lấy lại tập trung hoàn toàn miễn phí, mã nguồn mở và 100% nội bộ trên thiết bị. Không tài khoản, không theo dõi, không máy chủ trung gian và không xóa sạch chuỗi về "Ngày 0".
+
+Quy trình giải cứu 4 bước thư thả:
+- 1. Thở hai nhịp (24 giây, tạm dừng được): Điều hòa hệ thần kinh tự chủ kèm âm thanh và rung nhẹ.
+- 2. Xếp khối Mini Block-Fit (60 giây): Bảng 5x5 kéo-thả mượt mà có bóng xem trước trên bảng, gợi ý thông minh, hỗ trợ chạm/bàn phím và màn hướng dẫn trực quan.
+- 3. Điểm danh 1 chạm: Ghi nhận lý do kích hoạt (Chán, Căng thẳng, Cô đơn, Mệt, Vô thức, Lo âu) hoàn toàn riêng tư trên máy.
+- 4. Kế hoạch Nếu–Thì theo lý do: Tự động mở đúng kế hoạch hành động nhỏ bạn đã đặt, kèm đồng hồ 30 giây tùy chọn và nút mở nhanh ứng dụng sở thích.
+
+Kích hoạt 1 chạm tin cậy ở mọi nơi:
+- Tiện ích màn hình chính (Home Screen Widget) và ô Control Center / Cài đặt nhanh ("Focus Reset"), cùng lối tắt gán vào nút nguồn.
+- Tùy chọn tổ hợp phím âm lượng trong Cài đặt nâng cao.
+
+Tiến trình không đổ lỗi & Quyền riêng tư:
+- Tích lũy XP Khu bảo tồn và sưu tầm thẻ thú dễ thương mà không bao giờ bị mất điểm khi vấp ngã.
+- Cho phép đổi biểu tượng ngụy trang (Focus Note), ẩn khỏi ứng dụng gần đây, và sao lưu JSON tương thích với tiện ích trình duyệt AceNNN.
+- Nguồn meme an toàn mặc định tắt cho đến khi bạn tự bật; dịch vụ Trợ năng khóa quyền đọc nội dung màn hình (canRetrieveWindowContent="false").

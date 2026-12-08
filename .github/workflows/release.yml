@@ -52,14 +52,34 @@ jobs:
         with:
           gradle-version: "8.2.1"
 
+      - name: Decode optional release keystore
+        env:
+          ACENNN_KEYSTORE_BASE64: ${{ secrets.ACENNN_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$ACENNN_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ACENNN_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/acennn-release.jks"
+            echo "ACENNN_KEYSTORE_PATH=$RUNNER_TEMP/acennn-release.jks" >> "$GITHUB_ENV"
+          fi
+
       - name: Run Android tests & build Release APK
         working-directory: android
+        env:
+          ACENNN_KEYSTORE_PASSWORD: ${{ secrets.ACENNN_KEYSTORE_PASSWORD }}
+          ACENNN_KEY_ALIAS: ${{ secrets.ACENNN_KEY_ALIAS }}
+          ACENNN_KEY_PASSWORD: ${{ secrets.ACENNN_KEY_PASSWORD }}
         run: gradle testDebugUnitTest assembleRelease --no-daemon
 
       - name: Rename release APK with tag
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          cp android/app/build/outputs/apk/release/app-release.apk "acennn-android-v${VERSION}.apk"
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk "acennn-android-v${VERSION}.apk"
+          elif [ -f android/app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk "acennn-android-v${VERSION}-unsigned.apk"
+          else
+            echo "No release APK found in android/app/build/outputs/apk/release/" >&2
+            exit 1
+          fi
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4

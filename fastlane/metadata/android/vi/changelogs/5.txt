@@ -1,0 +1,5 @@
+- Đặt Widget màn hình chính và ô Control Center ("Focus Reset") làm kích hoạt mặc định; đưa phím tắt âm lượng vào Cài đặt nâng cao.
+- Nhiều hồ sơ Nếu–Thì khớp từng lý do ở Bước 3.
+- Kéo-thả Mini Block-Fit có bóng xem trước trên bảng.
+- Sửa âm thanh Media & rung phản hồi, thêm nút kiểm tra.
+- Bỏ nút đóng trên thanh đầu khi đang giải cứu.

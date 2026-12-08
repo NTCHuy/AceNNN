@@ -1,0 +1,26 @@
+Categories:
+  - Time
+  - Sports & Health
+License: MIT
+AuthorName: NTCHuy
+SourceCode: https://github.com/NTCHuy/AceNNN
+IssueTracker: https://github.com/NTCHuy/AceNNN/issues
+Changelog: https://github.com/NTCHuy/AceNNN/blob/HEAD/CHANGELOG.md
+
+AutoName: AceNNN
+
+RepoType: git
+Repo: https://github.com/NTCHuy/AceNNN.git
+
+Builds:
+  - versionName: 0.4.4
+    versionCode: 6
+    commit: v0.4.4
+    subdir: android/app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 0.4.4
+CurrentVersionCode: 6

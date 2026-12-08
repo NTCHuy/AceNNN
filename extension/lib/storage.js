@@ -29,7 +29,7 @@ export function createDefaultState(lang = detectDefaultLanguage()) {
       ? "mình lướt mạng trong vô thức vì chán"
       : "I catch myself doomscrolling out of boredom";
   return {
-    version: "0.4.3",
+    version: "0.4.4",
     language: lang === "vi" ? "vi" : "en",
     theme: "auto",
     onboardingCompleted: false,
@@ -332,7 +332,7 @@ export function mergeWithDefaults(partial) {
   return {
     ...defaults,
     ...partial,
-    version: "0.4.3",
+    version: "0.4.4",
     theme:
       partial.theme === "light" || partial.theme === "dark" || partial.theme === "auto"
         ? partial.theme

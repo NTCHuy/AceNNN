@@ -1,5 +1,7 @@
 # AceNNN — Coding Meets Behavioral Science
 
+**English** | [Tiếng Việt](README.vi.md)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-2a855e.svg)](LICENSE)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-2a855e.svg)](#quick-install)
 [![Desktop & Mobile](https://img.shields.io/badge/Platforms-Desktop%20%7C%20Android%20%7C%20iOS-2a855e.svg)](#quick-install)
