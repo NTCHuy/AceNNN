@@ -52,9 +52,9 @@ jobs:
       - name: Prepare ephemeral F-Droid check workspace & lint recipe
         run: |
           rm -rf /tmp/fdroid-check
-          mkdir -p /tmp/fdroid-check/metadata /tmp/fdroid-check/repo /tmp/fdroid-check/unsigned /tmp/fdroid-check/tmp
+          mkdir -p /tmp/fdroid-check/config /tmp/fdroid-check/metadata /tmp/fdroid-check/repo /tmp/fdroid-check/unsigned /tmp/fdroid-check/tmp
           python3 - <<'PY'
-          import os, yaml
+          import os, urllib.request, yaml
           from pathlib import Path
 
           cfg = {
@@ -63,6 +63,19 @@ jobs:
               "repo_name": "AceNNN Check",
           }
           Path("/tmp/fdroid-check/config.yml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+
+          fallback_cats = {
+              "Sports & Health": {"name": {"en-US": "Sports & Health"}},
+              "Habit Tracker": {"name": {"en-US": "Habit Tracker"}},
+          }
+          for fname, fallback in (("categories.yml", fallback_cats), ("antifeatures.yml", {})):
+              target = Path("/tmp/fdroid-check/config") / fname
+              try:
+                  url = f"https://gitlab.com/fdroid/fdroiddata/-/raw/master/config/{fname}"
+                  with urllib.request.urlopen(url, timeout=15) as resp:
+                      target.write_bytes(resp.read())
+              except Exception:
+                  target.write_text(yaml.safe_dump(fallback, sort_keys=False), encoding="utf-8")
           PY
           chmod 600 /tmp/fdroid-check/config.yml
           cp android/fdroid/org.acennn.android.yml /tmp/fdroid-check/metadata/org.acennn.android.yml

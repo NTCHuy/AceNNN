@@ -84,7 +84,7 @@ jobs:
           ACENNN_KEY_PASSWORD: ${{ secrets.ACENNN_KEY_PASSWORD }}
         run: |
           rm -rf /tmp/fdroid-pages
-          mkdir -p /tmp/fdroid-pages/repo /tmp/fdroid-pages/metadata/org.acennn.android
+          mkdir -p /tmp/fdroid-pages/config /tmp/fdroid-pages/repo /tmp/fdroid-pages/metadata/org.acennn.android
 
           python3 - <<'PY'
           import json
@@ -149,6 +149,19 @@ jobs:
           cfg_path = Path("/tmp/fdroid-pages/config.yml")
           cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
           os.chmod(cfg_path, 0o600)
+
+          fallback_cats = {
+              "Sports & Health": {"name": {"en-US": "Sports & Health"}},
+              "Habit Tracker": {"name": {"en-US": "Habit Tracker"}},
+          }
+          for fname, fallback in (("categories.yml", fallback_cats), ("antifeatures.yml", {})):
+              target = Path("/tmp/fdroid-pages/config") / fname
+              try:
+                  url = f"https://gitlab.com/fdroid/fdroiddata/-/raw/master/config/{fname}"
+                  with urllib.request.urlopen(url, timeout=15) as resp:
+                      target.write_bytes(resp.read())
+              except Exception:
+                  target.write_text(yaml.safe_dump(fallback, sort_keys=False), encoding="utf-8")
 
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
               fh.write(f"OWNER_LOWER={owner_lower}\n")
