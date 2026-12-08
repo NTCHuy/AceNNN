@@ -13,6 +13,27 @@
 
 Không tài khoản. Không telemetry. Không máy chủ trung tâm. Không xóa sạch chuỗi về "Ngày 0".
 
+<p align="center">
+  <img src="docs/media/rescue-flow-demo.gif" alt="Demo Quy trình Giải cứu 4 bước của AceNNN: Thở hai nhịp, Mini Block-Fit, Điểm danh 1 chạm, Hành động Nếu–Thì và Khu bảo tồn sống" width="840" />
+</p>
+
+<details>
+<summary><strong>📸 Ảnh chụp màn hình — Trọn bộ 4 bước giải cứu &amp; Bảng điều khiển Khu bảo tồn</strong></summary>
+
+| 1. Dịu lại thư thả (2× Thở hai nhịp) | 2. Mini Block-Fit (Nhiễu trí nhớ không gian 5×5) |
+| :---: | :---: |
+| ![Bước 1 Thở](docs/media/step1-breathe.png) | ![Bước 2 Mini Block-Fit](docs/media/step2-blockfit.png) |
+
+| 3. Điểm danh 1 chạm (Định danh cảm xúc) | 4. Hành động Nếu–Thì khớp theo lý do |
+| :---: | :---: |
+| ![Bước 3 Điểm danh](docs/media/step3-checkin.png) | ![Bước 4 Nếu–Thì](docs/media/step4-ifthen.png) |
+
+| 5. Chiến thắng không đổ lỗi &amp; Hộp quà | Bảng điều khiển riêng tư &amp; Khu bảo tồn sống |
+| :---: | :---: |
+| ![Bước 5 Chiến thắng](docs/media/step5-victory.png) | ![Dashboard tổng quan](docs/media/dashboard-overview.png) |
+
+</details>
+
 ---
 
 ## Cài đặt nhanh

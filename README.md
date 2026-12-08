@@ -13,6 +13,27 @@
 
 Zero accounts. Zero telemetry. Zero central servers. Zero fragile "Day 0" streak resets.
 
+<p align="center">
+  <img src="docs/media/rescue-flow-demo.gif" alt="AceNNN 4-Step Rescue Pipeline Demo: Breathe, Mini Block-Fit, 1-Tap Check-In, If–Then Action, and Living Sanctuary" width="840" />
+</p>
+
+<details>
+<summary><strong>📸 Screenshots — Full 4-Step Rescue Flow &amp; Private Resilience Dashboard</strong></summary>
+
+| 1. Unhurried Calm (2× Double-Inhale Sigh) | 2. Mini Block-Fit (5×5 Visuospatial Reset) |
+| :---: | :---: |
+| ![Step 1 Breathe](docs/media/step1-breathe.png) | ![Step 2 Mini Block-Fit](docs/media/step2-blockfit.png) |
+
+| 3. Quick 1-Tap Check-In (Affect Labeling) | 4. Reason-Matched If–Then Micro-Action |
+| :---: | :---: |
+| ![Step 3 Check-In](docs/media/step3-checkin.png) | ![Step 4 If-Then Action](docs/media/step4-ifthen.png) |
+
+| 5. Anti-Shame Victory &amp; Mystery Gift | Private Resilience Hub &amp; Living Sanctuary |
+| :---: | :---: |
+| ![Step 5 Victory](docs/media/step5-victory.png) | ![Dashboard Overview](docs/media/dashboard-overview.png) |
+
+</details>
+
 ---
 
 ## Quick Install
