@@ -114,7 +114,7 @@ export function createDefaultGamification(dateKey = toDateKey()) {
     blockFitBestScore: 0,
     unlockedRewards: ["palette_sage_forest"],
     activePalette: "sage_forest",
-    soundEnabled: false,
+    soundEnabled: true,
     blockFitTutorialSeen: false,
     dailyQuests: {
       dateKey,
@@ -140,7 +140,7 @@ export function normalizeGamification(raw, fallbackDateKey = toDateKey()) {
     blockFitBestScore: Math.max(0, Number(raw.blockFitBestScore) || 0),
     unlockedRewards: unlocked,
     activePalette: paletteId,
-    soundEnabled: Boolean(raw.soundEnabled),
+    soundEnabled: raw.soundEnabled === undefined ? true : Boolean(raw.soundEnabled),
     blockFitTutorialSeen: Boolean(raw.blockFitTutorialSeen),
     dailyQuests: {
       dateKey: typeof dq.dateKey === "string" && dq.dateKey ? dq.dateKey : fallbackDateKey,

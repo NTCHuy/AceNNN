@@ -3,6 +3,7 @@ package org.acennn.android.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
@@ -30,6 +31,30 @@ class PanicWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_root, pendingIntent)
             }
             appWidgetManager.updateAppWidget(widgetId, views)
+        }
+    }
+
+    companion object {
+        fun isWidgetInstalled(context: Context): Boolean {
+            return runCatching {
+                val manager = AppWidgetManager.getInstance(context)
+                val ids = manager.getAppWidgetIds(ComponentName(context, PanicWidgetProvider::class.java))
+                ids.isNotEmpty()
+            }.getOrDefault(false)
+        }
+
+        fun isPinWidgetSupported(context: Context): Boolean {
+            return runCatching {
+                AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
+            }.getOrDefault(false)
+        }
+
+        fun requestPinPanicWidget(context: Context): Boolean {
+            return runCatching {
+                val manager = AppWidgetManager.getInstance(context)
+                if (!manager.isRequestPinAppWidgetSupported) return@runCatching false
+                manager.requestPinAppWidget(ComponentName(context, PanicWidgetProvider::class.java), null, null)
+            }.getOrDefault(false)
         }
     }
 }

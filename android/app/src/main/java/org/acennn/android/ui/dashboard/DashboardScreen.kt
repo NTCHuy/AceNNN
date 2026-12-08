@@ -1,20 +1,29 @@
 package org.acennn.android.ui.dashboard
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -25,6 +34,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Image
@@ -65,6 +76,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,6 +87,7 @@ import org.acennn.android.data.AceRepository
 import org.acennn.android.data.AceState
 import org.acennn.android.data.CustomMeme
 import org.acennn.android.data.Hobby
+import org.acennn.android.data.IfThenProfile
 import org.acennn.android.data.MemeCacheState
 import org.acennn.android.data.MemeSourceConfig
 import org.acennn.android.data.PanicTriggerMode
@@ -86,13 +99,17 @@ import org.acennn.android.data.encodeStateForExport
 import org.acennn.android.data.getRankForXp
 import org.acennn.android.data.getSanctuaryStage
 import org.acennn.android.data.normalizeGamification
+import org.acennn.android.data.normalizeIfThenProfiles
 import org.acennn.android.data.refreshDailyQuests
+import org.acennn.android.data.syncIfThenState
 import org.acennn.android.data.toDateKey
 import org.acennn.android.data.validateAndParseImportJson
 import org.acennn.android.panic.PanicCoordinator
 import org.acennn.android.panic.PanicTestBus
+import org.acennn.android.panic.RescueAudioCue
 import org.acennn.android.service.AccessibilityServiceHealth
 import org.acennn.android.service.PanicAccessibilityService
+import org.acennn.android.service.PanicTileService
 import org.acennn.android.stealth.StealthIconManager
 import org.acennn.android.ui.components.CuteRewardArt
 import org.acennn.android.ui.components.HobbyAppPickerDialog
@@ -102,6 +119,8 @@ import org.acennn.android.ui.onboarding.isIgnoringBatteryOptimizations
 import org.acennn.android.ui.onboarding.openAccessibilitySettings
 import org.acennn.android.ui.onboarding.openAppInfoSettings
 import org.acennn.android.ui.onboarding.openBatteryOptimizationSettings
+import org.acennn.android.ui.onboarding.openOverlaySettings
+import org.acennn.android.widget.PanicWidgetProvider
 import java.util.UUID
 
 @Composable
@@ -114,9 +133,15 @@ fun DashboardScreen(
     onResetAll: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var selectedTab by remember { mutableIntStateOf(0) }
     var snackMessage by remember { mutableStateOf<String?>(null) }
+    var showWidgetPrompt by remember(state.androidSettings.widgetPromptDismissed) {
+        mutableStateOf(
+            !state.androidSettings.widgetPromptDismissed &&
+                !PanicWidgetProvider.isWidgetInstalled(context) &&
+                PanicWidgetProvider.isPinWidgetSupported(context),
+        )
+    }
 
     LaunchedEffect(snackMessage) {
         if (snackMessage != null) {
@@ -225,27 +250,76 @@ fun DashboardScreen(
                 }
             }
 
-            when (selectedTab) {
-                0 -> OverviewTab(state = state, strings = strings, onUpdateState = onUpdateState)
-                1 -> HobbiesTab(state = state, strings = strings, onUpdateState = onUpdateState)
-                2 -> MemesTab(
-                    state = state,
-                    cache = cache,
-                    strings = strings,
-                    onUpdateState = onUpdateState,
-                    onShowMessage = { snackMessage = it },
-                )
-                3 -> PanicStealthTab(state = state, strings = strings, onUpdateState = onUpdateState)
-                4 -> BackupPrivacyTab(
-                    state = state,
-                    strings = strings,
-                    onUpdateState = onUpdateState,
-                    onReplaceState = onReplaceState,
-                    onResetAll = onResetAll,
-                    onShowMessage = { snackMessage = it },
-                )
+            AnimatedContent(
+                targetState = selectedTab,
+                transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(140)) },
+                label = "dashboard_tab_transition",
+            ) { tab ->
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    when (tab) {
+                        0 -> OverviewTab(
+                            state = state,
+                            strings = strings,
+                            onUpdateState = onUpdateState,
+                            onShowMessage = { snackMessage = it },
+                        )
+                        1 -> HobbiesTab(state = state, strings = strings, onUpdateState = onUpdateState)
+                        2 -> MemesTab(
+                            state = state,
+                            cache = cache,
+                            strings = strings,
+                            onUpdateState = onUpdateState,
+                            onShowMessage = { snackMessage = it },
+                        )
+                        3 -> PanicStealthTab(
+                            state = state,
+                            strings = strings,
+                            onUpdateState = onUpdateState,
+                            onShowMessage = { snackMessage = it },
+                        )
+                        4 -> BackupPrivacyTab(
+                            state = state,
+                            strings = strings,
+                            onUpdateState = onUpdateState,
+                            onReplaceState = onReplaceState,
+                            onResetAll = onResetAll,
+                            onShowMessage = { snackMessage = it },
+                        )
+                    }
+                }
             }
         }
+    }
+
+    if (showWidgetPrompt) {
+        AlertDialog(
+            onDismissRequest = {
+                showWidgetPrompt = false
+                onUpdateState { it.copy(androidSettings = it.androidSettings.copy(widgetPromptDismissed = true)) }
+            },
+            title = { Text(strings.widgetPromptTitle, fontWeight = FontWeight.Bold) },
+            text = { Text(strings.widgetPromptBody) },
+            confirmButton = {
+                Button(onClick = {
+                    showWidgetPrompt = false
+                    onUpdateState { it.copy(androidSettings = it.androidSettings.copy(widgetPromptDismissed = true)) }
+                    val ok = PanicWidgetProvider.requestPinPanicWidget(context)
+                    if (!ok) {
+                        snackMessage = strings.widgetFallbackHint
+                    }
+                }) {
+                    Text(strings.addWidgetBtn)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showWidgetPrompt = false
+                    onUpdateState { it.copy(androidSettings = it.androidSettings.copy(widgetPromptDismissed = true)) }
+                }) {
+                    Text(strings.notNowBtn)
+                }
+            },
+        )
     }
 }
 
@@ -254,12 +328,13 @@ private fun OverviewTab(
     state: AceState,
     strings: AceStrings,
     onUpdateState: ((AceState) -> AceState) -> Unit,
+    onShowMessage: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val runningFlow by PanicAccessibilityService.isRunning.collectAsState()
     var serviceHealth by remember { mutableStateOf(PanicAccessibilityService.getServiceHealth(context)) }
-    var batteryOk by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
+    var widgetInstalled by remember { mutableStateOf(PanicWidgetProvider.isWidgetInstalled(context)) }
 
     LaunchedEffect(runningFlow) {
         serviceHealth = PanicAccessibilityService.getServiceHealth(context)
@@ -269,7 +344,7 @@ private fun OverviewTab(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 serviceHealth = PanicAccessibilityService.getServiceHealth(context)
-                batteryOk = isIgnoringBatteryOptimizations(context)
+                widgetInstalled = PanicWidgetProvider.isWidgetInstalled(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -340,59 +415,75 @@ private fun OverviewTab(
 
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = when (serviceHealth) {
-                AccessibilityServiceHealth.ACTIVE -> MaterialTheme.colorScheme.primaryContainer
-                AccessibilityServiceHealth.MALFUNCTIONING -> MaterialTheme.colorScheme.errorContainer
-                AccessibilityServiceHealth.DISABLED -> MaterialTheme.colorScheme.secondaryContainer
+            containerColor = if (serviceHealth == AccessibilityServiceHealth.MALFUNCTIONING) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.primaryContainer
             },
         ),
         shape = RoundedCornerShape(20.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = when (serviceHealth) {
-                    AccessibilityServiceHealth.ACTIVE -> "✅ ${strings.panicReadyTitle}"
-                    AccessibilityServiceHealth.MALFUNCTIONING -> "⚠️ ${strings.panicMalfunctioningTitle}"
-                    AccessibilityServiceHealth.DISABLED -> "⚠️ ${strings.panicNotReadyTitle}"
-                },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = when (serviceHealth) {
-                    AccessibilityServiceHealth.ACTIVE -> strings.panicReadyDesc
-                    AccessibilityServiceHealth.MALFUNCTIONING -> strings.panicMalfunctioningDesc
-                    AccessibilityServiceHealth.DISABLED -> strings.panicNotReadyDesc
-                },
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                when (serviceHealth) {
-                    AccessibilityServiceHealth.DISABLED -> {
-                        Button(onClick = { openAccessibilitySettings(context) }) {
-                            Text(strings.enableNowBtn)
-                        }
-                        OutlinedButton(onClick = { openAppInfoSettings(context) }) {
-                            Text(strings.obOpenAppInfoBtn)
+            if (serviceHealth == AccessibilityServiceHealth.MALFUNCTIONING) {
+                Text(
+                    text = "⚠️ ${strings.panicMalfunctioningTitle}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = strings.panicMalfunctioningDesc,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = { openBatteryOptimizationSettings(context) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text("🔋 ${strings.batteryUnrestrictedBtn}", textAlign = TextAlign.Center)
+                    }
+                    OutlinedButton(
+                        onClick = { openAccessibilitySettings(context) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(strings.reopenAccessBtn, textAlign = TextAlign.Center)
+                    }
+                }
+            } else {
+                Text(
+                    text = "✅ ${strings.panicReadyTitle}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = strings.panicReadyDesc,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    if (!widgetInstalled && PanicWidgetProvider.isPinWidgetSupported(context)) {
+                        Button(
+                            onClick = {
+                                val ok = PanicWidgetProvider.requestPinPanicWidget(context)
+                                if (!ok) onShowMessage(strings.widgetFallbackHint)
+                                widgetInstalled = PanicWidgetProvider.isWidgetInstalled(context)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp),
+                        ) {
+                            Text(strings.addWidgetBtn, textAlign = TextAlign.Center)
                         }
                     }
-                    AccessibilityServiceHealth.MALFUNCTIONING -> {
-                        Button(onClick = { openBatteryOptimizationSettings(context) }) {
-                            Text("🔋 ${strings.batteryUnrestrictedBtn}")
-                        }
-                        OutlinedButton(onClick = { openAccessibilitySettings(context) }) {
-                            Text(strings.reopenAccessBtn)
-                        }
-                    }
-                    AccessibilityServiceHealth.ACTIVE -> {
-                        Button(onClick = { PanicCoordinator.triggerPanic(context, source = "overview_test") }) {
-                            Text(strings.testRescueNowBtn)
-                        }
-                        if (!batteryOk) {
-                            OutlinedButton(onClick = { openBatteryOptimizationSettings(context) }) {
-                                Text("🔋 ${strings.batteryUnrestrictedBtn}")
-                            }
-                        }
+                    FilledTonalButton(
+                        onClick = { PanicCoordinator.triggerPanic(context, source = "overview_test") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(strings.testRescueNowBtn, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -549,6 +640,7 @@ private fun BucketBar(label: String, count: Int, total: Int) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HobbiesTab(
     state: AceState,
@@ -559,6 +651,15 @@ private fun HobbiesTab(
     var emojiInput by remember { mutableStateOf("🎯") }
     var nameInput by remember { mutableStateOf("") }
     var actionInput by remember { mutableStateOf("") }
+
+    val profiles = remember(state.ifThenProfiles, state.ifThenPlan) {
+        normalizeIfThenProfiles(state.ifThenProfiles, state.ifThenPlan)
+    }
+    var newProfileReasonKey by remember { mutableStateOf("stressed") }
+    var newProfileContext by remember { mutableStateOf("") }
+    var newProfileHobbyId by remember(state.hobbies) {
+        mutableStateOf(state.hobbies.firstOrNull()?.id ?: "hydration")
+    }
 
     Text(strings.yourHobbiesTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
@@ -674,18 +775,161 @@ private fun HobbiesTab(
         }
     }
 
-    // Active If-Then card
+    // Multi-Profile If-Then Card (matches user's reason of lapsing in Step 3 -> Step 4)
     Card(shape = RoundedCornerShape(18.dp)) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(strings.ifThenCardTitle, fontWeight = FontWeight.Bold)
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(strings.ifThenProfilesTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                text = strings.ifThenProfilesSubtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            profiles.forEach { profile ->
+                val matchedTag = TRIGGER_TAGS.firstOrNull { it.key == profile.triggerKey }
+                val reasonTitle = matchedTag?.let { "${it.emoji} ${it.label.get(state.language)}" }
+                    ?: "🌐 ${strings.ifThenAnyReason}"
+                val matchedHobby = state.hobbies.firstOrNull { it.id == profile.hobbyId } ?: state.hobbies.firstOrNull()
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                            ) {
+                                Text(
+                                    text = reasonTitle,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            if (profile.triggerContext.isNotBlank()) {
+                                Text(
+                                    text = "${strings.rescueIfThenPrefix} ${profile.triggerContext}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            if (matchedHobby != null) {
+                                Text(
+                                    text = "→ ${matchedHobby.emoji} ${matchedHobby.microAction}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                        if (profiles.size > 1) {
+                            IconButton(onClick = {
+                                onUpdateState { cur ->
+                                    val nextList = normalizeIfThenProfiles(cur.ifThenProfiles, cur.ifThenPlan)
+                                        .filterNot { it.id == profile.id }
+                                    syncIfThenState(cur, nextList)
+                                }
+                            }) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Remove If-Then profile")
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = strings.ifThenReasonLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val reasonOptions = listOf("any" to "🌐 ${strings.ifThenAnyReason}") +
+                    TRIGGER_TAGS.map { it.key to "${it.emoji} ${it.label.get(state.language)}" }
+                reasonOptions.forEach { (key, label) ->
+                    val selected = newProfileReasonKey == key
+                    OutlinedButton(
+                        onClick = { newProfileReasonKey = key },
+                        border = BorderStroke(
+                            if (selected) 2.dp else 1.dp,
+                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 44.dp),
+                    ) {
+                        Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+
             OutlinedTextField(
-                value = state.ifThenPlan.triggerContext,
-                onValueChange = { ctx ->
-                    onUpdateState { cur -> cur.copy(ifThenPlan = cur.ifThenPlan.copy(triggerContext = ctx)) }
-                },
+                value = newProfileContext,
+                onValueChange = { newProfileContext = it },
                 label = { Text(strings.obWhenLabel) },
+                placeholder = { Text(strings.obCustomContextHint) },
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            Text(
+                text = strings.obThenLabel,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                state.hobbies.forEach { hobby ->
+                    val selected = newProfileHobbyId == hobby.id
+                    OutlinedButton(
+                        onClick = { newProfileHobbyId = hobby.id },
+                        border = BorderStroke(
+                            if (selected) 2.dp else 1.dp,
+                            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = 44.dp),
+                    ) {
+                        Text("${hobby.emoji} ${hobby.name}", fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+
+            Button(
+                onClick = {
+                    val reasonLabel = TRIGGER_TAGS.firstOrNull { it.key == newProfileReasonKey }?.label?.get(state.language)
+                        ?: strings.ifThenAnyReason
+                    val finalCtx = newProfileContext.trim().ifBlank { reasonLabel }
+                    val newProf = IfThenProfile(
+                        id = "ifthen_${UUID.randomUUID().toString().take(6)}",
+                        triggerKey = newProfileReasonKey,
+                        triggerContext = finalCtx,
+                        hobbyId = newProfileHobbyId,
+                    )
+                    onUpdateState { cur ->
+                        val existing = normalizeIfThenProfiles(cur.ifThenProfiles, cur.ifThenPlan)
+                            .filterNot { it.triggerKey.equals(newProfileReasonKey, ignoreCase = true) }
+                        syncIfThenState(cur, existing + newProf)
+                    }
+                    newProfileContext = ""
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(strings.ifThenAddProfileBtn, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            }
         }
     }
 
@@ -938,11 +1182,21 @@ private fun PanicStealthTab(
     state: AceState,
     strings: AceStrings,
     onUpdateState: ((AceState) -> AceState) -> Unit,
+    onShowMessage: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var liveTestActive by remember { mutableStateOf(false) }
     var liveTestDetected by remember { mutableStateOf(false) }
     var showStealthConfirm by remember { mutableStateOf(false) }
+
+    var serviceHealth by remember { mutableStateOf(PanicAccessibilityService.getServiceHealth(context)) }
+    var batteryOk by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
+    var widgetInstalled by remember { mutableStateOf(PanicWidgetProvider.isWidgetInstalled(context)) }
+    var tileAdded by remember { mutableStateOf(PanicTileService.isTileKnownAdded(context)) }
+    var advancedExpanded by remember {
+        mutableStateOf(PanicAccessibilityService.getServiceHealth(context) == AccessibilityServiceHealth.MALFUNCTIONING)
+    }
 
     LaunchedEffect(liveTestActive) {
         PanicTestBus.setTestMode(liveTestActive)
@@ -953,79 +1207,116 @@ private fun PanicStealthTab(
             }
         }
     }
-    DisposableEffect(Unit) {
-        onDispose { PanicTestBus.setTestMode(false) }
-    }
-
-    val android = state.androidSettings
-
-    Card(shape = RoundedCornerShape(18.dp)) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(strings.triggerModeTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onUpdateState { it.copy(androidSettings = it.androidSettings.copy(triggerMode = PanicTriggerMode.VOLUME_COMBO)) }
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(
-                    selected = android.triggerMode == PanicTriggerMode.VOLUME_COMBO,
-                    onClick = {
-                        onUpdateState { it.copy(androidSettings = it.androidSettings.copy(triggerMode = PanicTriggerMode.VOLUME_COMBO)) }
-                    },
-                )
-                Column {
-                    Text(strings.modeComboTitle, fontWeight = FontWeight.SemiBold)
-                    Text(strings.modeComboDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onUpdateState { it.copy(androidSettings = it.androidSettings.copy(triggerMode = PanicTriggerMode.TRIPLE_VOLUME_DOWN)) }
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(
-                    selected = android.triggerMode == PanicTriggerMode.TRIPLE_VOLUME_DOWN,
-                    onClick = {
-                        onUpdateState { it.copy(androidSettings = it.androidSettings.copy(triggerMode = PanicTriggerMode.TRIPLE_VOLUME_DOWN)) }
-                    },
-                )
-                Column {
-                    Text(strings.modeTripleTitle, fontWeight = FontWeight.SemiBold)
-                    Text(strings.modeTripleDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { liveTestActive = !liveTestActive }) {
-                    Text(if (liveTestActive) strings.stopTestLiveKeyBtn else strings.testLiveKeyBtn)
-                }
-                if (liveTestActive) {
-                    Text(
-                        text = if (liveTestDetected) "✅ ${strings.obTestBoxSuccess}" else "⏳ ...",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                serviceHealth = PanicAccessibilityService.getServiceHealth(context)
+                batteryOk = isIgnoringBatteryOptimizations(context)
+                widgetInstalled = PanicWidgetProvider.isWidgetInstalled(context)
+                tileAdded = PanicTileService.isTileKnownAdded(context)
+                if (serviceHealth == AccessibilityServiceHealth.MALFUNCTIONING) {
+                    advancedExpanded = true
                 }
             }
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            PanicTestBus.setTestMode(false)
+        }
     }
 
+    val android = state.androidSettings
+    val soundEnabled = state.gamification.soundEnabled
+
+    // 1. Primary Recommended Triggers: Home Screen Widget + Control Center Tile
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(strings.obPrimarySetupTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(strings.obPrimarySetupBody, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+            // Home Screen Widget
+            Text(strings.widgetCardTitle, fontWeight = FontWeight.SemiBold)
+            Text(strings.widgetCardDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (widgetInstalled) {
+                Text(strings.widgetInstalledBadge, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
+            if (PanicWidgetProvider.isPinWidgetSupported(context)) {
+                Button(
+                    onClick = {
+                        val ok = PanicWidgetProvider.requestPinPanicWidget(context)
+                        if (!ok) onShowMessage(strings.widgetFallbackHint)
+                        widgetInstalled = PanicWidgetProvider.isWidgetInstalled(context)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(strings.addWidgetBtn, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Text(strings.widgetFallbackHint, style = MaterialTheme.typography.bodySmall)
+            }
+
+            Spacer(Modifier.height(4.dp))
+
+            // Control Center / Quick Settings Tile
+            Text(strings.tileCardTitle, fontWeight = FontWeight.SemiBold)
+            Text(strings.tileCardDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (tileAdded) {
+                Text(strings.tileAddedBadge, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            }
+            if (PanicTileService.canRequestAddTile()) {
+                FilledTonalButton(
+                    onClick = {
+                        PanicTileService.requestAddQuickSettingsTile(context) { added ->
+                            tileAdded = added || PanicTileService.isTileKnownAdded(context)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text(strings.addTileBtn, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Text(strings.tileManualGuide, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+            }
+
+            Text(strings.backupTriggersDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+
+    // 2. Rescue Behavior + Sound & Vibration Controls + Instant Hardware Test Button
     Card(shape = RoundedCornerShape(18.dp)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(strings.rescueBehaviorTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            ToggleRow(strings.muteMediaTitle, strings.muteMediaDesc, android.muteMediaOnPanic) { v ->
-                onUpdateState { it.copy(androidSettings = it.androidSettings.copy(muteMediaOnPanic = v)) }
+            ToggleRow(strings.soundCueTitle, strings.soundCueDesc, soundEnabled) { v ->
+                onUpdateState { it.copy(gamification = it.gamification.copy(soundEnabled = v)) }
+                if (v) RescueAudioCue.playTapChime(true)
             }
             ToggleRow(strings.hapticTitle, strings.hapticDesc, android.hapticOnPanic) { v ->
                 onUpdateState { it.copy(androidSettings = it.androidSettings.copy(hapticOnPanic = v)) }
+                if (v) RescueAudioCue.vibrateTap(context, true)
+            }
+            FilledTonalButton(
+                onClick = {
+                    RescueAudioCue.vibratePanicInterrupt(context, true)
+                    RescueAudioCue.playVictoryChord(true)
+                    val muted = RescueAudioCue.isMediaVolumeMuted(context)
+                    onShowMessage(if (muted) strings.testSoundMutedWarn else strings.testSoundHapticDone)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp),
+            ) {
+                Text(strings.testSoundHapticBtn, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+            }
+            ToggleRow(strings.muteMediaTitle, strings.muteMediaDesc, android.muteMediaOnPanic) { v ->
+                onUpdateState { it.copy(androidSettings = it.androidSettings.copy(muteMediaOnPanic = v)) }
             }
             ToggleRow(strings.goHomeTitle, strings.goHomeDesc, android.goHomeOnExit) { v ->
                 onUpdateState { it.copy(androidSettings = it.androidSettings.copy(goHomeOnExit = v)) }
@@ -1036,6 +1327,7 @@ private fun PanicStealthTab(
         }
     }
 
+    // 3. Discreet & Stealth Mode
     Card(shape = RoundedCornerShape(18.dp)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(strings.stealthSectionTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
@@ -1048,42 +1340,164 @@ private fun PanicStealthTab(
         }
     }
 
-    Card(shape = RoundedCornerShape(18.dp)) {
-        val lifecycleOwner = LocalLifecycleOwner.current
-        var batteryOk by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
-        DisposableEffect(lifecycleOwner) {
-            val observer = LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) {
-                    batteryOk = isIgnoringBatteryOptimizations(context)
+    // 4. Advanced Settings (Optional Accessibility Hardware Combos — Collapsed unless Malfunctioning)
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (serviceHealth == AccessibilityServiceHealth.MALFUNCTIONING) {
+                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f)
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+        ),
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { advancedExpanded = !advancedExpanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(strings.advancedSettingsTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(strings.advancedSettingsSubtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Icon(
+                    imageVector = if (advancedExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (advancedExpanded) "Collapse" else "Expand",
+                )
             }
-            lifecycleOwner.lifecycle.addObserver(observer)
-            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-        }
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("🔋 ${strings.keepAliveTitle}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text(strings.keepAliveDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (batteryOk) {
-                    FilledTonalButton(onClick = { openBatteryOptimizationSettings(context) }) {
-                        Text("✅ ${strings.batteryOkBadge}")
-                    }
-                } else {
-                    Button(onClick = { openBatteryOptimizationSettings(context) }) {
-                        Text("🔋 ${strings.batteryUnrestrictedBtn}")
-                    }
-                }
-                OutlinedButton(onClick = { openAccessibilitySettings(context) }) {
-                    Text(strings.obOpenAccessBtn)
-                }
-            }
-        }
-    }
 
-    Card(shape = RoundedCornerShape(18.dp)) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(strings.backupTriggersTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text(strings.backupTriggersDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            AnimatedVisibility(visible = advancedExpanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    if (serviceHealth == AccessibilityServiceHealth.MALFUNCTIONING) {
+                        Text("⚠️ ${strings.panicMalfunctioningTitle}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                        Text(strings.panicMalfunctioningDesc, style = MaterialTheme.typography.bodySmall)
+                    } else if (serviceHealth == AccessibilityServiceHealth.ACTIVE) {
+                        Text("✅ ${strings.obAccessActive}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                    }
+
+                    Text(strings.triggerModeTitle, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onUpdateState { it.copy(androidSettings = it.androidSettings.copy(triggerMode = PanicTriggerMode.VOLUME_COMBO)) }
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = android.triggerMode == PanicTriggerMode.VOLUME_COMBO,
+                            onClick = {
+                                onUpdateState { it.copy(androidSettings = it.androidSettings.copy(triggerMode = PanicTriggerMode.VOLUME_COMBO)) }
+                            },
+                        )
+                        Column {
+                            Text(strings.modeComboTitle, fontWeight = FontWeight.SemiBold)
+                            Text(strings.modeComboDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onUpdateState { it.copy(androidSettings = it.androidSettings.copy(triggerMode = PanicTriggerMode.TRIPLE_VOLUME_DOWN)) }
+                            },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = android.triggerMode == PanicTriggerMode.TRIPLE_VOLUME_DOWN,
+                            onClick = {
+                                onUpdateState { it.copy(androidSettings = it.androidSettings.copy(triggerMode = PanicTriggerMode.TRIPLE_VOLUME_DOWN)) }
+                            },
+                        )
+                        Column {
+                            Text(strings.modeTripleTitle, fontWeight = FontWeight.SemiBold)
+                            Text(strings.modeTripleDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = { liveTestActive = !liveTestActive },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            text = if (liveTestActive) strings.stopTestLiveKeyBtn else strings.testLiveKeyBtn,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    if (liveTestActive) {
+                        Text(
+                            text = if (liveTestDetected) "✅ ${strings.obTestBoxSuccess}" else "⏳ ${strings.obTestBoxIdle}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+
+                    Text("🔋 ${strings.keepAliveTitle}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(strings.keepAliveDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                    // Full-width vertically stacked buttons so long localized labels (e.g. "Re-toggle Accessibility") never wrap or clip
+                    if (batteryOk) {
+                        FilledTonalButton(
+                            onClick = { openBatteryOptimizationSettings(context) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp),
+                        ) {
+                            Text("✅ ${strings.batteryOkBadge}", textAlign = TextAlign.Center)
+                        }
+                    } else {
+                        Button(
+                            onClick = { openBatteryOptimizationSettings(context) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp),
+                        ) {
+                            Text("🔋 ${strings.batteryUnrestrictedBtn}", textAlign = TextAlign.Center)
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { openAccessibilitySettings(context) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            text = if (serviceHealth == AccessibilityServiceHealth.MALFUNCTIONING) {
+                                strings.reopenAccessBtn
+                            } else {
+                                strings.obOpenAccessBtn
+                            },
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = { openAppInfoSettings(context) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(strings.obOpenAppInfoBtn, textAlign = TextAlign.Center)
+                    }
+
+                    TextButton(
+                        onClick = { openOverlaySettings(context) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 44.dp),
+                    ) {
+                        Text(strings.obOverlayBtn, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
+                    }
+                }
+            }
         }
     }
 
@@ -1206,15 +1620,19 @@ private fun BackupPrivacyTab(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { exportLauncher.launch("acennn-backup.json") },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
                 ) {
-                    Text(strings.exportJsonBtn)
+                    Text(strings.exportJsonBtn, textAlign = TextAlign.Center)
                 }
                 OutlinedButton(
                     onClick = { importLauncher.launch(arrayOf("application/json", "*/*")) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp),
                 ) {
-                    Text(strings.importJsonBtn)
+                    Text(strings.importJsonBtn, textAlign = TextAlign.Center)
                 }
             }
             TextButton(onClick = { showResetConfirm = true }) {

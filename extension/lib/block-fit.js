@@ -69,6 +69,108 @@ export function findNearestValidPlacement(board, cells, tapRow, tapCol) {
   return best;
 }
 
+/**
+ * Computes a live drag-and-drop shadow preview on the 5x5 board from floating piece top-left coordinates.
+ * Snaps within 1 cell to the closest valid placement (minimizing squared distance) and predicts cleared rows/cols.
+ */
+export function computeDragShadowPreview(board, cells, pieceTopLeftRowFloat, pieceTopLeftColFloat) {
+  if (!Array.isArray(cells) || cells.length === 0) return null;
+  const maxR = Math.max(...cells.map(([r]) => r));
+  const maxC = Math.max(...cells.map(([, c]) => c));
+  const rows = maxR + 1;
+  const cols = maxC + 1;
+
+  if (
+    pieceTopLeftRowFloat + rows < -0.5 ||
+    pieceTopLeftRowFloat > BOARD_SIZE - 0.5 ||
+    pieceTopLeftColFloat + cols < -0.5 ||
+    pieceTopLeftColFloat > BOARD_SIZE - 0.5
+  ) {
+    return null;
+  }
+
+  const baseRow = Math.round(pieceTopLeftRowFloat);
+  const baseCol = Math.round(pieceTopLeftColFloat);
+
+  let chosenRow = null;
+  let chosenCol = null;
+  if (canPlacePiece(board, cells, baseRow, baseCol)) {
+    chosenRow = baseRow;
+    chosenCol = baseCol;
+  } else {
+    let bestDist = Infinity;
+    for (let dr = -1; dr <= 1; dr += 1) {
+      for (let dc = -1; dc <= 1; dc += 1) {
+        if (dr === 0 && dc === 0) continue;
+        const candR = baseRow + dr;
+        const candC = baseCol + dc;
+        if (canPlacePiece(board, cells, candR, candC)) {
+          const distSq =
+            (candR - pieceTopLeftRowFloat) ** 2 + (candC - pieceTopLeftColFloat) ** 2;
+          if (distSq < bestDist) {
+            bestDist = distSq;
+            chosenRow = candR;
+            chosenCol = candC;
+          }
+        }
+      }
+    }
+  }
+
+  if (chosenRow !== null && chosenCol !== null) {
+    const sim = cloneBoard(board);
+    const placedCells = [];
+    for (const [dr, dc] of cells) {
+      const r = chosenRow + dr;
+      const c = chosenCol + dc;
+      sim[r][c] = 9;
+      placedCells.push([r, c]);
+    }
+    const willClearRows = [];
+    const willClearCols = [];
+    for (let r = 0; r < BOARD_SIZE; r += 1) {
+      if (sim[r].every((v) => v !== -1)) willClearRows.push(r);
+    }
+    for (let c = 0; c < BOARD_SIZE; c += 1) {
+      let full = true;
+      for (let r = 0; r < BOARD_SIZE; r += 1) {
+        if (sim[r][c] === -1) {
+          full = false;
+          break;
+        }
+      }
+      if (full) willClearCols.push(c);
+    }
+    return {
+      originRow: chosenRow,
+      originCol: chosenCol,
+      cells: placedCells,
+      isValid: true,
+      willClearRows,
+      willClearCols,
+    };
+  }
+
+  const clampedRow = Math.max(-maxR, Math.min(BOARD_SIZE - 1, baseRow));
+  const clampedCol = Math.max(-maxC, Math.min(BOARD_SIZE - 1, baseCol));
+  const invalidCells = [];
+  for (const [dr, dc] of cells) {
+    const r = clampedRow + dr;
+    const c = clampedCol + dc;
+    if (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE) {
+      invalidCells.push([r, c]);
+    }
+  }
+  return {
+    originRow: clampedRow,
+    originCol: clampedCol,
+    cells: invalidCells,
+    isValid: false,
+    willClearRows: [],
+    willClearCols: [],
+  };
+}
+
 export function placePiece(board, cells, originRow, originCol, colorIdx = 0) {
   if (!canPlacePiece(board, cells, originRow, originCol)) {
     return null;

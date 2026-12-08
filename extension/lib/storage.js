@@ -20,8 +20,16 @@ function clone(obj) {
 }
 
 export function createDefaultState(lang = detectDefaultLanguage()) {
+  const defaultContext =
+    lang === "vi"
+      ? "mình thấy thôi thúc lúc khuya khi ngồi bàn máy tính"
+      : "I feel an urge late at night at my desk";
+  const boredContext =
+    lang === "vi"
+      ? "mình lướt mạng trong vô thức vì chán"
+      : "I catch myself doomscrolling out of boredom";
   return {
-    version: "0.4.2",
+    version: "0.4.3",
     language: lang === "vi" ? "vi" : "en",
     theme: "auto",
     onboardingCompleted: false,
@@ -48,12 +56,23 @@ export function createDefaultState(lang = detectDefaultLanguage()) {
       },
     ],
     ifThenPlan: {
-      triggerContext:
-        lang === "vi"
-          ? "mình thấy thôi thúc lúc khuya khi ngồi bàn máy tính"
-          : "I feel an urge late at night at my desk",
+      triggerContext: defaultContext,
       hobbyId: "hydration",
     },
+    ifThenProfiles: [
+      {
+        id: "ifthen_default",
+        triggerKey: "any",
+        triggerContext: defaultContext,
+        hobbyId: "hydration",
+      },
+      {
+        id: "ifthen_bored",
+        triggerKey: "bored",
+        triggerContext: boredContext,
+        hobbyId: "movement",
+      },
+    ],
     settings: {
       defaultBlocklistEnabled: true,
       customDomains: [],
@@ -226,22 +245,100 @@ export function computeResilienceSummary(state, now = new Date()) {
   };
 }
 
+export function normalizeIfThenProfiles(rawProfiles, fallbackPlan, hobbies = []) {
+  const defaultHobbyId =
+    fallbackPlan?.hobbyId ||
+    (Array.isArray(hobbies) && hobbies[0]?.id) ||
+    "hydration";
+
+  if (Array.isArray(rawProfiles) && rawProfiles.length > 0) {
+    const cleaned = rawProfiles
+      .filter((p) => p && typeof p === "object")
+      .map((p, idx) => ({
+        id: typeof p.id === "string" && p.id ? p.id : `ifthen_${idx + 1}`,
+        triggerKey:
+          typeof p.triggerKey === "string" && p.triggerKey.trim()
+            ? p.triggerKey.trim().toLowerCase()
+            : "any",
+        triggerContext: typeof p.triggerContext === "string" ? p.triggerContext : "",
+        hobbyId:
+          typeof p.hobbyId === "string" && p.hobbyId
+            ? p.hobbyId
+            : defaultHobbyId,
+      }));
+    if (cleaned.length > 0) return cleaned;
+  }
+
+  return [
+    {
+      id: "ifthen_default",
+      triggerKey: "any",
+      triggerContext:
+        typeof fallbackPlan?.triggerContext === "string" ? fallbackPlan.triggerContext : "",
+      hobbyId: defaultHobbyId,
+    },
+  ];
+}
+
+export function syncLegacyIfThenPlan(profiles, fallbackPlan) {
+  const list = Array.isArray(profiles) ? profiles : [];
+  const primary = list.find((p) => (p.triggerKey || "any") === "any") || list[0];
+  if (!primary) {
+    return {
+      triggerContext: fallbackPlan?.triggerContext || "",
+      hobbyId: fallbackPlan?.hobbyId || "hydration",
+    };
+  }
+  return {
+    triggerContext: primary.triggerContext || "",
+    hobbyId: primary.hobbyId || fallbackPlan?.hobbyId || "hydration",
+  };
+}
+
+export function resolveIfThenProfile(state, triggerKey = null) {
+  const profiles = normalizeIfThenProfiles(
+    state?.ifThenProfiles,
+    state?.ifThenPlan,
+    state?.hobbies
+  );
+  const key = String(triggerKey || "").trim().toLowerCase();
+  if (key && key !== "any") {
+    const matched = profiles.find((p) => (p.triggerKey || "any").toLowerCase() === key);
+    if (matched) {
+      return { profile: matched, matchedByReason: true };
+    }
+  }
+  const fallbackAny =
+    profiles.find((p) => !p.triggerKey || p.triggerKey.toLowerCase() === "any") ||
+    profiles[0];
+  return { profile: fallbackAny, matchedByReason: false };
+}
+
 export function mergeWithDefaults(partial) {
   const defaults = createDefaultState(partial?.language);
   if (!partial || typeof partial !== "object") return defaults;
 
+  const hobbies = Array.isArray(partial.hobbies) ? partial.hobbies : defaults.hobbies;
+  const hasExplicitProfiles = Array.isArray(partial.ifThenProfiles);
+  const mergedPlan = {
+    ...defaults.ifThenPlan,
+    ...(partial.ifThenPlan || {}),
+  };
+  const ifThenProfiles = hasExplicitProfiles
+    ? normalizeIfThenProfiles(partial.ifThenProfiles, mergedPlan, hobbies)
+    : normalizeIfThenProfiles(null, mergedPlan, hobbies);
+  const syncedPlan = syncLegacyIfThenPlan(ifThenProfiles, mergedPlan);
+
   return {
     ...defaults,
     ...partial,
-    version: "0.4.2",
+    version: "0.4.3",
     theme:
       partial.theme === "light" || partial.theme === "dark" || partial.theme === "auto"
         ? partial.theme
         : defaults.theme,
-    ifThenPlan: {
-      ...defaults.ifThenPlan,
-      ...(partial.ifThenPlan || {}),
-    },
+    ifThenPlan: syncedPlan,
+    ifThenProfiles,
     settings: {
       ...defaults.settings,
       ...(partial.settings || {}),
@@ -277,7 +374,7 @@ export function mergeWithDefaults(partial) {
         : [],
     },
     gamification: normalizeGamification(partial.gamification),
-    hobbies: Array.isArray(partial.hobbies) ? partial.hobbies : defaults.hobbies,
+    hobbies,
     events: Array.isArray(partial.events) ? partial.events.slice(-MAX_EVENTS) : [],
   };
 }

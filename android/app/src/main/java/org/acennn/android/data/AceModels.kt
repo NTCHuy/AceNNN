@@ -52,6 +52,14 @@ data class IfThenPlan(
 )
 
 @Serializable
+data class IfThenProfile(
+    val id: String,
+    val triggerKey: String = "any",
+    val triggerContext: String = "",
+    val hobbyId: String = "hydration",
+)
+
+@Serializable
 data class MemeSourceConfig(
     val id: String,
     val name: String,
@@ -95,6 +103,7 @@ data class AndroidSettings(
     val stealthIconEnabled: Boolean = false,
     val flagSecureEnabled: Boolean = false,
     val onlineMemesEnabled: Boolean = false,
+    val widgetPromptDismissed: Boolean = false,
 )
 
 @Serializable
@@ -129,12 +138,13 @@ data class AceEvent(
 
 @Serializable
 data class AceState(
-    val version: String = "0.4.2",
+    val version: String = "0.4.3",
     val language: String = "en",
     val theme: String = "auto",
     val onboardingCompleted: Boolean = false,
     val hobbies: List<Hobby> = emptyList(),
     val ifThenPlan: IfThenPlan = IfThenPlan(),
+    val ifThenProfiles: List<IfThenProfile> = emptyList(),
     val settings: AceSettings = AceSettings(),
     val customMemes: List<CustomMeme> = emptyList(),
     val stats: AceStats = AceStats(),
@@ -238,8 +248,18 @@ fun hourOf(epochMillis: Long = System.currentTimeMillis(), zoneId: ZoneId = Zone
 fun createDefaultState(lang: String = "en"): AceState {
     val isVi = lang == "vi"
     val normalizedLang = if (isVi) "vi" else "en"
+    val defaultContext = if (isVi) {
+        "mình thấy thôi thúc lúc khuya khi ngồi bấm điện thoại"
+    } else {
+        "I feel an urge late at night while scrolling"
+    }
+    val boredContext = if (isVi) {
+        "mình lướt mạng trong vô thức vì chán"
+    } else {
+        "I catch myself doomscrolling out of boredom"
+    }
     return AceState(
-        version = "0.2.0",
+        version = "0.4.3",
         language = normalizedLang,
         theme = "auto",
         onboardingCompleted = false,
@@ -268,12 +288,22 @@ fun createDefaultState(lang: String = "en"): AceState {
             ),
         ),
         ifThenPlan = IfThenPlan(
-            triggerContext = if (isVi) {
-                "mình thấy thôi thúc lúc khuya khi ngồi bấm điện thoại"
-            } else {
-                "I feel an urge late at night while scrolling"
-            },
+            triggerContext = defaultContext,
             hobbyId = "hydration",
+        ),
+        ifThenProfiles = listOf(
+            IfThenProfile(
+                id = "ifthen_default",
+                triggerKey = "any",
+                triggerContext = defaultContext,
+                hobbyId = "hydration",
+            ),
+            IfThenProfile(
+                id = "ifthen_bored",
+                triggerKey = "bored",
+                triggerContext = boredContext,
+                hobbyId = "movement",
+            ),
         ),
         settings = AceSettings(
             memeSync = MemeSyncSettings(
@@ -484,6 +514,61 @@ private fun normalizeCustomMemesForImport(root: JsonObject, lang: String): JsonO
     }
 }
 
+data class ResolvedIfThenProfile(
+    val profile: IfThenProfile,
+    val matchedByReason: Boolean,
+)
+
+fun normalizeIfThenProfiles(
+    raw: List<IfThenProfile>,
+    fallback: IfThenPlan,
+): List<IfThenProfile> {
+    if (raw.isNotEmpty()) {
+        val cleaned = raw.mapIndexed { idx, p ->
+            p.copy(
+                id = p.id.ifBlank { "ifthen_${idx + 1}" },
+                triggerKey = p.triggerKey.trim().lowercase().ifBlank { "any" },
+                hobbyId = p.hobbyId.ifBlank { fallback.hobbyId.ifBlank { "hydration" } },
+            )
+        }
+        if (cleaned.isNotEmpty()) return cleaned
+    }
+    return listOf(
+        IfThenProfile(
+            id = "ifthen_default",
+            triggerKey = "any",
+            triggerContext = fallback.triggerContext,
+            hobbyId = fallback.hobbyId.ifBlank { "hydration" },
+        ),
+    )
+}
+
+fun syncIfThenState(state: AceState, profiles: List<IfThenProfile>): AceState {
+    val normalized = normalizeIfThenProfiles(profiles, state.ifThenPlan)
+    val primary = normalized.firstOrNull { it.triggerKey.equals("any", ignoreCase = true) } ?: normalized.first()
+    return state.copy(
+        ifThenProfiles = normalized,
+        ifThenPlan = IfThenPlan(
+            triggerContext = primary.triggerContext,
+            hobbyId = primary.hobbyId,
+        ),
+    )
+}
+
+fun resolveIfThenProfile(state: AceState, triggerKey: String?): ResolvedIfThenProfile {
+    val profiles = normalizeIfThenProfiles(state.ifThenProfiles, state.ifThenPlan)
+    val key = triggerKey.orEmpty().trim().lowercase()
+    if (key.isNotEmpty() && key != "any") {
+        val exact = profiles.firstOrNull { it.triggerKey.equals(key, ignoreCase = true) }
+        if (exact != null) {
+            return ResolvedIfThenProfile(profile = exact, matchedByReason = true)
+        }
+    }
+    val fallbackAny = profiles.firstOrNull { it.triggerKey.equals("any", ignoreCase = true) || it.triggerKey.isBlank() }
+        ?: profiles.first()
+    return ResolvedIfThenProfile(profile = fallbackAny, matchedByReason = false)
+}
+
 /**
  * Validates and imports a backup JSON exported by either AceNNN Browser Extension or AceNNN Android.
  */
@@ -515,11 +600,20 @@ fun validateAndParseImportJson(rawJson: String): ImportValidationResult {
             defaults.settings.memeSync.sources
         }
 
+        val normalizedProfiles = normalizeIfThenProfiles(parsed.ifThenProfiles, parsed.ifThenPlan)
+        val primaryProfile = normalizedProfiles.firstOrNull { it.triggerKey.equals("any", ignoreCase = true) }
+            ?: normalizedProfiles.first()
+
         val sanitized = parsed.copy(
-            version = "0.2.0",
+            version = "0.4.3",
             language = lang,
             theme = validTheme,
             hobbies = if (parsed.hobbies.isNotEmpty()) parsed.hobbies else defaults.hobbies,
+            ifThenProfiles = normalizedProfiles,
+            ifThenPlan = IfThenPlan(
+                triggerContext = primaryProfile.triggerContext,
+                hobbyId = primaryProfile.hobbyId,
+            ),
             events = parsed.events.takeLast(MAX_EVENTS),
             gamification = normalizeGamification(parsed.gamification, toDateKey()),
             settings = parsed.settings.copy(
@@ -536,5 +630,5 @@ fun validateAndParseImportJson(rawJson: String): ImportValidationResult {
 }
 
 fun encodeStateForExport(state: AceState): String {
-    return AceJson.encodeToString(state.copy(version = "0.2.0"))
+    return AceJson.encodeToString(state.copy(version = "0.4.3"))
 }

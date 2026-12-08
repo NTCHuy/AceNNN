@@ -22,6 +22,8 @@ import {
   createDefaultState,
   computeResilienceSummary,
   validateImportPayload,
+  normalizeIfThenProfiles,
+  syncLegacyIfThenPlan,
   toDateKey,
 } from "../lib/storage.js";
 import { normalizeDomain, isInStrictWindow, isPauseActive } from "../lib/rules-helper.js";
@@ -349,7 +351,88 @@ function renderHobbies() {
     listEl.appendChild(row);
   }
 
-  document.getElementById("dash-if-input").value = appState.ifThenPlan?.triggerContext || "";
+  // Render multiple If-Then profiles matched by lapse reason
+  const profilesListEl = document.getElementById("ifthen-profiles-list");
+  const profiles = normalizeIfThenProfiles(
+    appState.ifThenProfiles,
+    appState.ifThenPlan,
+    appState.hobbies
+  );
+  profilesListEl.replaceChildren();
+  for (const profile of profiles) {
+    const tagMeta = TRIGGER_TAGS.find((x) => x.key === profile.triggerKey);
+    const reasonLabel = tagMeta
+      ? `${tagMeta.emoji} ${pickLocalized(tagMeta.label, lang)}`
+      : `🌐 ${t("ifThenAnyReason", lang)}`;
+    const targetHobby =
+      appState.hobbies.find((h) => h.id === profile.hobbyId) || appState.hobbies[0];
+
+    const row = document.createElement("div");
+    row.className = "hobby-row";
+
+    const main = el("div", { className: "hobby-row-main" }, [
+      el("span", { className: "pill", textContent: reasonLabel }),
+      el("div", {}, [
+        el("div", {
+          className: "hobby-row-name",
+          textContent: targetHobby
+            ? `${targetHobby.emoji || "✨"} ${targetHobby.microAction}`
+            : profile.hobbyId,
+        }),
+        el("div", {
+          className: "hobby-row-micro",
+          textContent: profile.triggerContext
+            ? `${t("ifPrefix", lang)}: ${profile.triggerContext}`
+            : "",
+        }),
+      ]),
+    ]);
+    row.appendChild(main);
+
+    if (profiles.length > 1) {
+      const rmBtn = document.createElement("button");
+      rmBtn.type = "button";
+      rmBtn.className = "btn btn-ghost btn-sm";
+      rmBtn.textContent = t("remove", lang);
+      rmBtn.addEventListener("click", async () => {
+        appState = await updateState((curr) => {
+          const nextProfiles = normalizeIfThenProfiles(
+            curr.ifThenProfiles,
+            curr.ifThenPlan,
+            curr.hobbies
+          ).filter((p) => p.id !== profile.id);
+          return {
+            ...curr,
+            ifThenProfiles: nextProfiles,
+            ifThenPlan: syncLegacyIfThenPlan(nextProfiles, curr.ifThenPlan),
+          };
+        });
+        renderHobbies();
+        showToast(t("savedToast", activeLang));
+      });
+      row.appendChild(rmBtn);
+    }
+
+    profilesListEl.appendChild(row);
+  }
+
+  const reasonSel = document.getElementById("ifthen-trigger-select");
+  const prevReason = reasonSel.value || "stressed";
+  reasonSel.replaceChildren();
+  const anyOpt = document.createElement("option");
+  anyOpt.value = "any";
+  anyOpt.textContent = `🌐 ${t("ifThenAnyReason", lang)}`;
+  reasonSel.appendChild(anyOpt);
+  for (const tag of TRIGGER_TAGS) {
+    const opt = document.createElement("option");
+    opt.value = tag.key;
+    opt.textContent = `${tag.emoji} ${pickLocalized(tag.label, lang)}`;
+    reasonSel.appendChild(opt);
+  }
+  reasonSel.value = [...reasonSel.options].some((o) => o.value === prevReason)
+    ? prevReason
+    : "stressed";
+
   const thenSel = document.getElementById("dash-then-select");
   thenSel.replaceChildren();
   for (const h of appState.hobbies) {
@@ -358,8 +441,8 @@ function renderHobbies() {
     opt.textContent = `${h.emoji || "✨"} ${h.microAction}`;
     thenSel.appendChild(opt);
   }
-  if (appState.ifThenPlan?.hobbyId) {
-    thenSel.value = appState.ifThenPlan.hobbyId;
+  if (appState.hobbies.length > 0) {
+    thenSel.value = appState.hobbies[0].id;
   }
 }
 
@@ -655,8 +738,12 @@ function renderTexts() {
   document.getElementById("new-hobby-action").placeholder = t("customActionPlaceholder", lang);
   document.getElementById("add-hobby-btn").textContent = t("addHobbyBtn", lang);
   document.getElementById("ifthen-card-title").textContent = t("ifThenLabel", lang);
+  document.getElementById("ifthen-card-sub").textContent = t("ifThenProfilesSubtitle", lang);
+  document.getElementById("dash-if-reason-label").textContent = t("ifThenReasonLabel", lang);
   document.getElementById("dash-if-label").textContent = t("ifContextLabel", lang);
+  document.getElementById("dash-if-input").placeholder = t("whenLabel", lang);
   document.getElementById("dash-then-label").textContent = t("thenHobbyLabel", lang);
+  document.getElementById("save-ifthen-btn").textContent = t("ifThenAddProfileBtn", lang);
 
   // Memes tab strings
   document.getElementById("meme-sources-title").textContent = t("memeSourcesTitle", lang);
@@ -817,12 +904,37 @@ async function init() {
   });
 
   document.getElementById("save-ifthen-btn").addEventListener("click", async () => {
-    const triggerContext = document.getElementById("dash-if-input").value.trim();
+    const triggerKey = document.getElementById("ifthen-trigger-select").value || "any";
+    const inputEl = document.getElementById("dash-if-input");
+    const tagMeta = TRIGGER_TAGS.find((x) => x.key === triggerKey);
+    const fallbackCtx = tagMeta
+      ? pickLocalized(tagMeta.label, activeLang)
+      : t("ifThenAnyReason", activeLang);
+    const triggerContext = inputEl.value.trim() || fallbackCtx;
     const hobbyId = document.getElementById("dash-then-select").value;
-    appState = await updateState((curr) => ({
-      ...curr,
-      ifThenPlan: { triggerContext, hobbyId },
-    }));
+    appState = await updateState((curr) => {
+      const existing = normalizeIfThenProfiles(
+        curr.ifThenProfiles,
+        curr.ifThenPlan,
+        curr.hobbies
+      ).filter((p) => p.triggerKey !== triggerKey);
+      const nextProfiles = [
+        ...existing,
+        {
+          id: `ifthen_${Date.now()}`,
+          triggerKey,
+          triggerContext,
+          hobbyId,
+        },
+      ];
+      return {
+        ...curr,
+        ifThenProfiles: nextProfiles,
+        ifThenPlan: syncLegacyIfThenPlan(nextProfiles, curr.ifThenPlan),
+      };
+    });
+    inputEl.value = "";
+    renderHobbies();
     showToast(t("savedToast", activeLang));
   });
 

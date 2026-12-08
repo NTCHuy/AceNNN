@@ -7,6 +7,7 @@ import {
   rotateCells,
   canPlacePiece,
   findNearestValidPlacement,
+  computeDragShadowPreview,
   placePiece,
   hasAnyValidPlacement,
   createBlockFitRound,
@@ -53,5 +54,33 @@ describe("Mini Block-Fit visuospatial engine", () => {
     assert.equal(snap.snapped, true);
     assert.equal(snap.originRow, 0);
     assert.equal(snap.originCol, 3);
+  });
+
+  it("computes live drag-and-drop shadow preview with snap and line-clear anticipation", () => {
+    const board = createEmptyBoard();
+    board[0][0] = 0;
+    board[0][1] = 0;
+    board[0][2] = 0;
+    const bar2 = PIECE_SHAPES.find((s) => s.id === "bar2").cells; // horizontal 2x1
+
+    // Dragging bar2 over row 0 cols (3,4) clears row 0
+    const clearPreview = computeDragShadowPreview(board, bar2, 0.1, 3.2);
+    assert.ok(clearPreview);
+    assert.equal(clearPreview.isValid, true);
+    assert.equal(clearPreview.originRow, 0);
+    assert.equal(clearPreview.originCol, 3);
+    assert.deepEqual(clearPreview.willClearRows, [0]);
+
+    // Dragging a 2x2 over a solid filled region where no 1-cell snap fits marks shadow invalid
+    const square4 = PIECE_SHAPES.find((s) => s.id === "square4").cells;
+    for (let r = 0; r <= 1; r += 1) {
+      for (let c = 0; c < BOARD_SIZE; c += 1) board[r][c] = 1;
+    }
+    const overlapPreview = computeDragShadowPreview(board, square4, 0.0, 1.0);
+    assert.ok(overlapPreview);
+    assert.equal(overlapPreview.isValid, false);
+
+    // Dragging far outside the board returns null
+    assert.equal(computeDragShadowPreview(board, bar2, 8.0, 2.0), null);
   });
 });

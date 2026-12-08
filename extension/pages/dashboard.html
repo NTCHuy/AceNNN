@@ -141,18 +141,24 @@
 
       <article class="card stack-card">
         <h2 class="section-title" id="ifthen-card-title"></h2>
+        <p class="muted" id="ifthen-card-sub"></p>
+        <div id="ifthen-profiles-list" class="item-list"></div>
         <div class="form-grid-2">
           <label class="field">
-            <span id="dash-if-label"></span>
-            <input type="text" class="input" id="dash-if-input" />
+            <span id="dash-if-reason-label"></span>
+            <select class="select" id="ifthen-trigger-select"></select>
           </label>
           <label class="field">
             <span id="dash-then-label"></span>
             <select class="select" id="dash-then-select"></select>
           </label>
         </div>
+        <label class="field ifthen-ctx-field">
+          <span id="dash-if-label"></span>
+          <input type="text" class="input" id="dash-if-input" />
+        </label>
         <div class="row-end">
-          <button type="button" class="btn btn-secondary" id="save-ifthen-btn">Save</button>
+          <button type="button" class="btn btn-primary" id="save-ifthen-btn">Add Profile</button>
         </div>
       </article>
     </section>

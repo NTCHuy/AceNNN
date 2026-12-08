@@ -75,6 +75,15 @@ data class SmartSnapPlacement(
     val snapped: Boolean,
 )
 
+data class DragShadowPreview(
+    val originRow: Int,
+    val originCol: Int,
+    val cells: Set<Pair<Int, Int>>,
+    val isValid: Boolean,
+    val willClearRows: Set<Int> = emptySet(),
+    val willClearCols: Set<Int> = emptySet(),
+)
+
 fun canPlacePiece(
     board: List<IntArray>,
     cells: List<BlockCell>,
@@ -121,6 +130,100 @@ fun findNearestValidPlacement(
         }
     }
     return best
+}
+
+/**
+ * Computes a live drag-and-drop shadow preview on the 5x5 grid from floating top-left coordinates.
+ * Snaps within 1 cell to the closest valid placement and predicts full rows/columns that will clear.
+ */
+fun computeDragShadowPreview(
+    board: List<IntArray>,
+    cells: List<BlockCell>,
+    pieceTopLeftRowFloat: Float,
+    pieceTopLeftColFloat: Float,
+): DragShadowPreview? {
+    if (cells.isEmpty()) return null
+    val maxR = cells.maxOf { it.row }
+    val maxC = cells.maxOf { it.col }
+    val rows = maxR + 1
+    val cols = maxC + 1
+
+    if (
+        pieceTopLeftRowFloat + rows < -0.5f ||
+        pieceTopLeftRowFloat > BLOCK_FIT_BOARD_SIZE - 0.5f ||
+        pieceTopLeftColFloat + cols < -0.5f ||
+        pieceTopLeftColFloat > BLOCK_FIT_BOARD_SIZE - 0.5f
+    ) {
+        return null
+    }
+
+    val baseRow = kotlin.math.round(pieceTopLeftRowFloat).toInt()
+    val baseCol = kotlin.math.round(pieceTopLeftColFloat).toInt()
+
+    var chosenRow: Int? = null
+    var chosenCol: Int? = null
+    if (canPlacePiece(board, cells, baseRow, baseCol)) {
+        chosenRow = baseRow
+        chosenCol = baseCol
+    } else {
+        var bestDist = Float.MAX_VALUE
+        for (dr in -1..1) {
+            for (dc in -1..1) {
+                if (dr == 0 && dc == 0) continue
+                val candR = baseRow + dr
+                val candC = baseCol + dc
+                if (canPlacePiece(board, cells, candR, candC)) {
+                    val dR = candR - pieceTopLeftRowFloat
+                    val dC = candC - pieceTopLeftColFloat
+                    val distSq = dR * dR + dC * dC
+                    if (distSq < bestDist) {
+                        bestDist = distSq
+                        chosenRow = candR
+                        chosenCol = candC
+                    }
+                }
+            }
+        }
+    }
+
+    if (chosenRow != null && chosenCol != null) {
+        val sim = cloneBoard(board)
+        val placed = mutableSetOf<Pair<Int, Int>>()
+        for (cell in cells) {
+            val r = chosenRow + cell.row
+            val c = chosenCol + cell.col
+            sim[r][c] = 9
+            placed.add(r to c)
+        }
+        val willClearRows = (0 until BLOCK_FIT_BOARD_SIZE)
+            .filter { r -> sim[r].all { it != -1 } }
+            .toSet()
+        val willClearCols = (0 until BLOCK_FIT_BOARD_SIZE)
+            .filter { c -> (0 until BLOCK_FIT_BOARD_SIZE).all { r -> sim[r][c] != -1 } }
+            .toSet()
+        return DragShadowPreview(
+            originRow = chosenRow,
+            originCol = chosenCol,
+            cells = placed,
+            isValid = true,
+            willClearRows = willClearRows,
+            willClearCols = willClearCols,
+        )
+    }
+
+    val clampedRow = baseRow.coerceIn(-maxR, BLOCK_FIT_BOARD_SIZE - 1)
+    val clampedCol = baseCol.coerceIn(-maxC, BLOCK_FIT_BOARD_SIZE - 1)
+    val invalidCells = cells.mapNotNull { cell ->
+        val r = clampedRow + cell.row
+        val c = clampedCol + cell.col
+        if (r in 0 until BLOCK_FIT_BOARD_SIZE && c in 0 until BLOCK_FIT_BOARD_SIZE) r to c else null
+    }.toSet()
+    return DragShadowPreview(
+        originRow = clampedRow,
+        originCol = clampedCol,
+        cells = invalidCells,
+        isValid = false,
+    )
 }
 
 fun placePiece(

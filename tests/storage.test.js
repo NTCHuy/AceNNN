@@ -8,6 +8,8 @@ import {
   recordTrigger,
   computeResilienceSummary,
   validateImportPayload,
+  normalizeIfThenProfiles,
+  resolveIfThenProfile,
 } from "../extension/lib/storage.js";
 import { MEMES, pickRandomMeme } from "../extension/lib/memes.js";
 
@@ -49,6 +51,26 @@ describe("storage & resilience metrics", () => {
     assert.equal(good.valid, true);
     assert.equal(good.data.language, "vi");
     assert.equal(good.data.theme, "auto");
+    assert.ok(Array.isArray(good.data.ifThenProfiles) && good.data.ifThenProfiles.length >= 2);
+  });
+
+  it("resolves reason-matched If-Then profiles and migrates legacy single-plan backups", () => {
+    const state = createDefaultState("en");
+    const bored = resolveIfThenProfile(state, "bored");
+    assert.equal(bored.matchedByReason, true);
+    assert.equal(bored.profile.hobbyId, "movement");
+
+    const stressed = resolveIfThenProfile(state, "stressed");
+    assert.equal(stressed.matchedByReason, false);
+    assert.equal(stressed.profile.triggerKey, "any");
+    assert.equal(stressed.profile.hobbyId, "hydration");
+
+    const legacy = createDefaultState("en");
+    delete legacy.ifThenProfiles;
+    const migrated = validateImportPayload(legacy);
+    assert.equal(migrated.valid, true);
+    assert.equal(normalizeIfThenProfiles(migrated.data.ifThenProfiles, migrated.data.ifThenPlan).length, 1);
+    assert.equal(migrated.data.ifThenProfiles[0].triggerKey, "any");
   });
 });
 

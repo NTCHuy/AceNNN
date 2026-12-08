@@ -4,7 +4,12 @@ import {
   sendRuntimeMessage,
 } from "../lib/browser-api.js";
 import { el, createSvgImage } from "../lib/dom.js";
-import { getState, updateState } from "../lib/storage.js";
+import {
+  getState,
+  updateState,
+  normalizeIfThenProfiles,
+  syncLegacyIfThenPlan,
+} from "../lib/storage.js";
 import { HOBBY_PRESETS, IF_THEN_CONTEXTS } from "../lib/presets.js";
 import { MEMES } from "../lib/memes.js";
 import { t, pickLocalized } from "../lib/i18n.js";
@@ -368,15 +373,37 @@ async function init() {
       return;
     }
 
-    await updateState((curr) => ({
-      ...curr,
-      onboardingCompleted: true,
-      hobbies: selectedHobbies,
-      ifThenPlan: {
-        triggerContext: selectedContext,
-        hobbyId: selectedHobbyId || selectedHobbies[0].id,
-      },
-    }));
+    await updateState((curr) => {
+      const targetHobbyId = selectedHobbyId || selectedHobbies[0].id;
+      const existingProfiles = normalizeIfThenProfiles(
+        curr.ifThenProfiles,
+        curr.ifThenPlan,
+        selectedHobbies
+      );
+      const hasAny = existingProfiles.some((p) => p.triggerKey === "any");
+      const updatedProfiles = hasAny
+        ? existingProfiles.map((p) =>
+            p.triggerKey === "any"
+              ? { ...p, triggerContext: selectedContext, hobbyId: targetHobbyId }
+              : p
+          )
+        : [
+            {
+              id: "ifthen_default",
+              triggerKey: "any",
+              triggerContext: selectedContext,
+              hobbyId: targetHobbyId,
+            },
+            ...existingProfiles,
+          ];
+      return {
+        ...curr,
+        onboardingCompleted: true,
+        hobbies: selectedHobbies,
+        ifThenProfiles: updatedProfiles,
+        ifThenPlan: syncLegacyIfThenPlan(updatedProfiles, curr.ifThenPlan),
+      };
+    });
 
     await sendRuntimeMessage({ type: "SYNC_RULES" });
     window.location.href = "dashboard.html";

@@ -22,7 +22,7 @@ data class GamificationState(
     val blockFitBestScore: Int = 0,
     val unlockedRewards: List<String> = listOf("palette_sage_forest"),
     val activePalette: String = "sage_forest",
-    val soundEnabled: Boolean = false,
+    val soundEnabled: Boolean = true,
     val blockFitTutorialSeen: Boolean = false,
     val dailyQuests: DailyQuestsState = DailyQuestsState(),
 )

@@ -94,10 +94,10 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
     }
   });
 
-  it("ensures Gradle build versions match compileSdk 34 compatibility guardrails", () => {
+  it("enforces Gradle build versions and v0.4.3 Android reliability + drag upgrades", () => {
     const appGradle = fs.readFileSync(path.join(APP_DIR, "build.gradle.kts"), "utf8");
     assert.ok(appGradle.includes("compileSdk = 34"));
-    assert.ok(appGradle.includes('versionName = "0.4.2"'));
+    assert.ok(appGradle.includes('versionName = "0.4.3"'));
     assert.ok(appGradle.includes('kotlinCompilerExtensionVersion = "1.5.14"'));
     assert.ok(appGradle.includes("androidx.compose:compose-bom:2024.05.00"));
     assert.ok(appGradle.includes("androidx.core:core-ktx:1.13.1"));
@@ -109,6 +109,8 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
     );
     assert.equal(rescueScreen.includes("deepSurfToggleBtn"), false);
     assert.equal(rescueScreen.includes("onUrgeSurfed"), false);
+    assert.equal(rescueScreen.includes('"✕"'), false, "Top-bar X close button must remain removed");
+    assert.ok(rescueScreen.includes("resolveIfThenProfile"));
 
     const blockFitBoard = fs.readFileSync(
       path.join(APP_DIR, "src/main/java/org/acennn/android/ui/components/MiniBlockFitBoard.kt"),
@@ -116,6 +118,41 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
     );
     assert.ok(blockFitBoard.includes("tutorialOpen"));
     assert.ok(blockFitBoard.includes("findNearestValidPlacement"));
+    assert.ok(blockFitBoard.includes("computeDragShadowPreview"));
+    assert.ok(blockFitBoard.includes("awaitEachGesture"));
+
+    const widgetProvider = fs.readFileSync(
+      path.join(APP_DIR, "src/main/java/org/acennn/android/widget/PanicWidgetProvider.kt"),
+      "utf8"
+    );
+    assert.ok(widgetProvider.includes("requestPinAppWidget"));
+
+    const tileService = fs.readFileSync(
+      path.join(APP_DIR, "src/main/java/org/acennn/android/service/PanicTileService.kt"),
+      "utf8"
+    );
+    assert.ok(tileService.includes("requestAddTileService"));
+
+    const audioCue = fs.readFileSync(
+      path.join(APP_DIR, "src/main/java/org/acennn/android/panic/RescueAudioCue.kt"),
+      "utf8"
+    );
+    assert.ok(audioCue.includes("USAGE_MEDIA"));
+    assert.ok(audioCue.includes("VibrationAttributes"));
+
+    const models = fs.readFileSync(
+      path.join(APP_DIR, "src/main/java/org/acennn/android/data/AceModels.kt"),
+      "utf8"
+    );
+    assert.ok(models.includes("IfThenProfile"));
+    assert.ok(models.includes("resolveIfThenProfile"));
+
+    const dashboard = fs.readFileSync(
+      path.join(APP_DIR, "src/main/java/org/acennn/android/ui/dashboard/DashboardScreen.kt"),
+      "utf8"
+    );
+    assert.ok(dashboard.includes("advancedExpanded"));
+    assert.ok(dashboard.includes("widgetPromptDismissed"));
   });
 
   it("ensures all Kotlin sources & test files exist cleanly with zero personal paths", () => {

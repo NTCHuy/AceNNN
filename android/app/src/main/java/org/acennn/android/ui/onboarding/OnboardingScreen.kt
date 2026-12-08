@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -48,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -56,11 +59,13 @@ import org.acennn.android.data.AceState
 import org.acennn.android.data.HOBBY_PRESETS
 import org.acennn.android.data.Hobby
 import org.acennn.android.data.IF_THEN_CONTEXTS
-import org.acennn.android.data.IfThenPlan
-import org.acennn.android.panic.PanicTestBus
-import org.acennn.android.service.AccessibilityServiceHealth
-import org.acennn.android.service.PanicAccessibilityService
+import org.acennn.android.data.IfThenProfile
+import org.acennn.android.data.normalizeIfThenProfiles
+import org.acennn.android.data.syncIfThenState
+import org.acennn.android.panic.PanicCoordinator
+import org.acennn.android.service.PanicTileService
 import org.acennn.android.ui.i18n.AceStrings
+import org.acennn.android.widget.PanicWidgetProvider
 import java.util.UUID
 
 fun openAppInfoSettings(context: Context) {
@@ -357,7 +362,11 @@ fun OnboardingScreen(
                                     .fillMaxWidth()
                                     .clickable {
                                         onUpdateState { cur ->
-                                            cur.copy(ifThenPlan = cur.ifThenPlan.copy(triggerContext = label))
+                                            val profiles = normalizeIfThenProfiles(cur.ifThenProfiles, cur.ifThenPlan)
+                                            val updated = profiles.map {
+                                                if (it.triggerKey.equals("any", ignoreCase = true)) it.copy(triggerContext = label) else it
+                                            }
+                                            syncIfThenState(cur, updated)
                                         }
                                     },
                             ) {
@@ -369,7 +378,20 @@ fun OnboardingScreen(
                             value = state.ifThenPlan.triggerContext,
                             onValueChange = { text ->
                                 onUpdateState { cur ->
-                                    cur.copy(ifThenPlan = IfThenPlan(triggerContext = text, hobbyId = cur.ifThenPlan.hobbyId))
+                                    val profiles = normalizeIfThenProfiles(cur.ifThenProfiles, cur.ifThenPlan)
+                                    val updated = if (profiles.any { it.triggerKey.equals("any", ignoreCase = true) }) {
+                                        profiles.map {
+                                            if (it.triggerKey.equals("any", ignoreCase = true)) it.copy(triggerContext = text) else it
+                                        }
+                                    } else {
+                                        profiles + IfThenProfile(
+                                            id = "ifthen_default",
+                                            triggerKey = "any",
+                                            triggerContext = text,
+                                            hobbyId = cur.ifThenPlan.hobbyId,
+                                        )
+                                    }
+                                    syncIfThenState(cur, updated)
                                 }
                             },
                             label = { Text(strings.obCustomContextHint) },
@@ -386,7 +408,11 @@ fun OnboardingScreen(
                                 OutlinedButton(
                                     onClick = {
                                         onUpdateState { cur ->
-                                            cur.copy(ifThenPlan = cur.ifThenPlan.copy(hobbyId = hobby.id))
+                                            val profiles = normalizeIfThenProfiles(cur.ifThenProfiles, cur.ifThenPlan)
+                                            val updated = profiles.map {
+                                                if (it.triggerKey.equals("any", ignoreCase = true)) it.copy(hobbyId = hobby.id) else it
+                                            }
+                                            syncIfThenState(cur, updated)
                                         }
                                     },
                                     border = BorderStroke(
@@ -438,120 +464,121 @@ fun OnboardingScreen(
 private fun OnboardingStep4PanicSetup(strings: AceStrings) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val runningFlow by PanicAccessibilityService.isRunning.collectAsState()
-    var serviceHealth by remember { mutableStateOf(PanicAccessibilityService.getServiceHealth(context)) }
-    var batteryOk by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
-    var testSuccess by remember { mutableStateOf(false) }
-
-    LaunchedEffect(runningFlow) {
-        serviceHealth = PanicAccessibilityService.getServiceHealth(context)
-    }
-
-    LaunchedEffect(Unit) {
-        PanicTestBus.setTestMode(true)
-        PanicTestBus.testHits.collect {
-            testSuccess = true
-        }
-    }
+    var widgetInstalled by remember { mutableStateOf(PanicWidgetProvider.isWidgetInstalled(context)) }
+    var tileAdded by remember { mutableStateOf(PanicTileService.isTileKnownAdded(context)) }
+    val canPinWidget = remember { PanicWidgetProvider.isPinWidgetSupported(context) }
+    val canAddTile = remember { PanicTileService.canRequestAddTile() }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                serviceHealth = PanicAccessibilityService.getServiceHealth(context)
-                batteryOk = isIgnoringBatteryOptimizations(context)
+                widgetInstalled = PanicWidgetProvider.isWidgetInstalled(context)
+                tileAdded = PanicTileService.isTileKnownAdded(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            PanicTestBus.setTestMode(false)
         }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(strings.obPanicSetupTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-        Text(strings.obPanicSetupBody, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(strings.obPrimarySetupTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+        Text(strings.obPrimarySetupBody, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+        // Primary Card 1: Home Screen Widget (OS-native 1-tap, zero battery-saver kills)
         Card(
             colors = CardDefaults.cardColors(
-                containerColor = when (serviceHealth) {
-                    AccessibilityServiceHealth.ACTIVE -> MaterialTheme.colorScheme.primaryContainer
-                    AccessibilityServiceHealth.MALFUNCTIONING -> MaterialTheme.colorScheme.errorContainer
-                    AccessibilityServiceHealth.DISABLED -> MaterialTheme.colorScheme.secondaryContainer
+                containerColor = if (widgetInstalled) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
                 },
             ),
-            shape = RoundedCornerShape(18.dp),
-        ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = when (serviceHealth) {
-                        AccessibilityServiceHealth.ACTIVE -> "✅ ${strings.obAccessActive}"
-                        AccessibilityServiceHealth.MALFUNCTIONING -> "⚠️ ${strings.panicMalfunctioningTitle}"
-                        AccessibilityServiceHealth.DISABLED -> "⚠️ ${strings.obAccessMissing}"
-                    },
-                    fontWeight = FontWeight.Bold,
-                )
-                if (serviceHealth == AccessibilityServiceHealth.MALFUNCTIONING) {
-                    Text(strings.panicMalfunctioningDesc, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
-
-        Card(shape = RoundedCornerShape(18.dp)) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(strings.obRestrictedGuideTitle, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                Text(strings.obRestrictedStep1, style = MaterialTheme.typography.bodySmall)
-                Text(strings.obRestrictedStep2, style = MaterialTheme.typography.bodySmall)
-                Text(strings.obRestrictedStep3, style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { openAppInfoSettings(context) }, modifier = Modifier.weight(1f)) {
-                        Text(strings.obOpenAppInfoBtn, style = MaterialTheme.typography.labelMedium)
-                    }
-                    Button(onClick = { openAccessibilitySettings(context) }, modifier = Modifier.weight(1f)) {
-                        Text(strings.obOpenAccessBtn, style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-                if (!batteryOk) {
-                    FilledTonalButton(
-                        onClick = { openBatteryOptimizationSettings(context) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("🔋 ${strings.batteryUnrestrictedBtn}", style = MaterialTheme.typography.labelMedium)
-                    }
-                } else {
-                    Text(
-                        text = "✅ ${strings.batteryOkBadge}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                TextButton(onClick = { openOverlaySettings(context) }) {
-                    Text(strings.obOverlayBtn, style = MaterialTheme.typography.labelSmall)
-                }
-            }
-        }
-
-        Card(
             border = BorderStroke(
-                1.5.dp,
-                if (testSuccess) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                width = if (widgetInstalled) 2.dp else 1.5.dp,
+                color = if (widgetInstalled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
             ),
             shape = RoundedCornerShape(18.dp),
         ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("🧪 ${strings.obTestBoxTitle}", fontWeight = FontWeight.Bold)
-                Text(
-                    text = if (testSuccess) "🎉 ${strings.obTestBoxSuccess}" else strings.obTestBoxIdle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (testSuccess) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = if (testSuccess) FontWeight.Bold else FontWeight.Normal,
-                )
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(strings.widgetCardTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(strings.widgetCardDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (widgetInstalled) {
+                    Text(
+                        text = strings.widgetInstalledBadge,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (canPinWidget) {
+                    Button(
+                        onClick = {
+                            val ok = PanicWidgetProvider.requestPinPanicWidget(context)
+                            if (!ok) {
+                                Toast.makeText(context, strings.widgetFallbackHint, Toast.LENGTH_LONG).show()
+                            }
+                            widgetInstalled = PanicWidgetProvider.isWidgetInstalled(context)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(strings.addWidgetBtn, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Text(strings.widgetFallbackHint, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
+
+        // Primary Card 2: Control Center / Quick Settings Tile
+        Card(shape = RoundedCornerShape(18.dp)) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(strings.tileCardTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(strings.tileCardDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (tileAdded) {
+                    Text(
+                        text = strings.tileAddedBadge,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                if (canAddTile) {
+                    FilledTonalButton(
+                        onClick = {
+                            PanicTileService.requestAddQuickSettingsTile(context) { added ->
+                                tileAdded = added || PanicTileService.isTileKnownAdded(context)
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) {
+                        Text(strings.addTileBtn, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Text(strings.tileManualGuide, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+
+        // Live 1-tap rescue preview button
+        OutlinedButton(
+            onClick = { PanicCoordinator.triggerPanic(context, source = "onboarding_test") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp),
+        ) {
+            Text(strings.testRescueNowBtn, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+        }
+
+        Text(
+            text = "💡 ${strings.advancedSettingsTitle}: ${strings.advancedSettingsSubtitle}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

@@ -84,6 +84,20 @@ class AceModelsTest {
 
         // Default Android online feed stays off unless explicitly enabled
         assertFalse(imported.androidSettings.onlineMemesEnabled)
+        assertTrue(imported.ifThenProfiles.isNotEmpty())
+        assertEquals("any", imported.ifThenProfiles.first().triggerKey)
+    }
+
+    @Test
+    fun `resolves reason-matched if-then profile with fallback to default`() {
+        val state = createDefaultState("en")
+        val bored = resolveIfThenProfile(state, "bored")
+        assertTrue(bored.matchedByReason)
+        assertEquals("movement", bored.profile.hobbyId)
+
+        val stressed = resolveIfThenProfile(state, "stressed")
+        assertFalse(stressed.matchedByReason)
+        assertEquals("hydration", stressed.profile.hobbyId)
     }
 
     @Test

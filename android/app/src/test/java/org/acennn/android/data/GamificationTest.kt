@@ -61,5 +61,6 @@ class GamificationTest {
         assertTrue(pool.any { it.id == "animal_otter" })
         assertTrue(pool.any { it.id == "rare_meme_star_whale" })
         assertFalse(base.gamification.blockFitTutorialSeen)
+        assertTrue(base.gamification.soundEnabled)
     }
 }

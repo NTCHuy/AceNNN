@@ -7,6 +7,8 @@ import {
   recordRedirect,
   recordActionCompleted,
   recordTrigger,
+  normalizeIfThenProfiles,
+  resolveIfThenProfile,
 } from "../lib/storage.js";
 import { MEMES, buildMemePool, pickRandomMeme } from "../lib/memes.js";
 import { CUTE_ANIMAL_CARDS, RARE_SECRET_MEMES } from "../lib/cute-animals.js";
@@ -26,11 +28,14 @@ import {
   rotateCells,
   canPlacePiece,
   findNearestValidPlacement,
+  computeDragShadowPreview,
   placePiece,
   hasAnyValidPlacement,
 } from "../lib/block-fit.js";
 import {
+  unlockAudio,
   playBreathCue,
+  playPickupTick,
   playBlockSnap,
   playTapChime,
   playVictoryChord,
@@ -56,6 +61,7 @@ let currentHobbyIndex = 0;
 let currentStep = 1; // 1: Sigh, 2: Block-Fit, 3: Affect, 4: Action, 5: Victory
 let maxReachedStep = 1;
 let loggedTriggerThisVisit = null;
+let userManuallySwitchedHobby = false;
 let lastDropInfo = null;
 let mysteryRevealed = false;
 
@@ -66,7 +72,7 @@ let sighPaused = false;
 let sighFinishing = false;
 let lastBreathCueKey = "";
 
-// Step 2 Mini Block-Fit state (60s relaxed + tutorial overlay + smart snap + hints)
+// Step 2 Mini Block-Fit state (60s relaxed + tutorial overlay + drag & shadow)
 let bfRound = null;
 let bfSelectedIndex = 0;
 let bfHoverOrigin = null;
@@ -77,6 +83,9 @@ let bfTutorialOpen = false;
 let bfHintCells = new Set();
 let bfTimeExpired = false;
 let bfFeedbackKind = ""; // "", "invalid", "hint", "cleared", "done"
+let bfJustPlacedCells = new Set();
+let bfDragCleanup = null;
+let isDraggingPiece = false;
 
 // Step 4 Optional 30s Action Timer state
 let actionTimerInterval = null;
@@ -132,6 +141,10 @@ function getActiveHobby() {
 }
 
 function stopStepTimers() {
+  if (typeof bfDragCleanup === "function") {
+    bfDragCleanup();
+    bfDragCleanup = null;
+  }
   if (sighInterval) {
     clearInterval(sighInterval);
     sighInterval = null;
@@ -159,6 +172,11 @@ function goToStep(nextStep) {
   if (currentStep === 3) renderAffectGrid();
   if (currentStep === 4) {
     resetActionTimer();
+    if (!userManuallySwitchedHobby && appState?.hobbies?.length > 0) {
+      const resolved = resolveIfThenProfile(appState, loggedTriggerThisVisit);
+      const matchedIdx = appState.hobbies.findIndex((h) => h.id === resolved.profile?.hobbyId);
+      if (matchedIdx >= 0) currentHobbyIndex = matchedIdx;
+    }
     renderHobby();
   }
   if (currentStep === 5) renderVictoryScreen();
@@ -450,8 +468,124 @@ function renderBlockFitFeedback() {
   timeoutBar.classList.toggle("hidden", !bfTimeExpired);
 }
 
+function clearGridShadow() {
+  const gridEl = document.getElementById("blockfit-grid");
+  if (!gridEl) return;
+  gridEl.querySelectorAll(".bf-cell").forEach((cell) => {
+    cell.classList.remove(
+      "shadow-valid",
+      "shadow-invalid",
+      "shadow-clear-line",
+      "preview-valid",
+      "preview-invalid"
+    );
+    cell.style.removeProperty("--shadow-color");
+  });
+}
+
+function updateHoverPreviewInPlace(row, col) {
+  if (isDraggingPiece || !bfRound || bfTutorialOpen) return;
+  const activePiece = bfRound.pieces[bfSelectedIndex];
+  if (!activePiece || activePiece.placed) return;
+  bfHoverOrigin = [row, col];
+
+  const previewCells = new Set();
+  const snap = findNearestValidPlacement(bfRound.board, activePiece.cells, row, col);
+  const previewValid = Boolean(snap);
+  if (snap) {
+    for (const [dr, dc] of activePiece.cells) {
+      previewCells.add(`${snap.originRow + dr},${snap.originCol + dc}`);
+    }
+  } else {
+    for (const [dr, dc] of activePiece.cells) {
+      const rr = row + dr;
+      const cc = col + dc;
+      if (rr >= 0 && rr < BOARD_SIZE && cc >= 0 && cc < BOARD_SIZE) {
+        previewCells.add(`${rr},${cc}`);
+      }
+    }
+  }
+
+  const gridEl = document.getElementById("blockfit-grid");
+  if (!gridEl) return;
+  gridEl.querySelectorAll(".bf-cell").forEach((cell) => {
+    const k = `${cell.dataset.row},${cell.dataset.col}`;
+    const hit = previewCells.has(k);
+    cell.classList.toggle("preview-valid", hit && previewValid);
+    cell.classList.toggle("preview-invalid", hit && !previewValid);
+  });
+}
+
+function applyShadowToGrid(shadow, pieceColor) {
+  const gridEl = document.getElementById("blockfit-grid");
+  if (!gridEl) return;
+  clearGridShadow();
+  if (!shadow) return;
+
+  const shadowSet = new Set(shadow.cells.map(([r, c]) => `${r},${c}`));
+  const clearRows = new Set(shadow.willClearRows || []);
+  const clearCols = new Set(shadow.willClearCols || []);
+
+  gridEl.querySelectorAll(".bf-cell").forEach((cell) => {
+    const r = Number(cell.dataset.row);
+    const c = Number(cell.dataset.col);
+    const inShadow = shadowSet.has(`${r},${c}`);
+    if (inShadow) {
+      cell.style.setProperty("--shadow-color", pieceColor);
+      cell.classList.add(shadow.isValid ? "shadow-valid" : "shadow-invalid");
+    }
+    if (shadow.isValid && (clearRows.has(r) || clearCols.has(c))) {
+      cell.classList.add("shadow-clear-line");
+    }
+  });
+}
+
+function showBoardScorePop(text) {
+  const popEl = document.getElementById("bf-score-pop");
+  if (!popEl) return;
+  popEl.textContent = text;
+  popEl.classList.remove("hidden");
+  clearTimeout(popEl._timer);
+  popEl._timer = setTimeout(() => {
+    popEl.classList.add("hidden");
+  }, 950);
+}
+
+function createDragGhost(piece, cellSizePx, pieceColor) {
+  const maxR = Math.max(...piece.cells.map(([r]) => r));
+  const maxC = Math.max(...piece.cells.map(([, c]) => c));
+  const filledSet = new Set(piece.cells.map(([r, c]) => `${r},${c}`));
+  const cells = [];
+  for (let r = 0; r <= maxR; r += 1) {
+    for (let c = 0; c <= maxC; c += 1) {
+      const filled = filledSet.has(`${r},${c}`);
+      cells.push(
+        el("div", {
+          className: `bf-drag-ghost-cell${filled ? " filled" : ""}`,
+          style: {
+            width: `${cellSizePx}px`,
+            height: `${cellSizePx}px`,
+            background: filled ? pieceColor : "transparent",
+          },
+        })
+      );
+    }
+  }
+  return el(
+    "div",
+    {
+      id: "bf-drag-ghost",
+      className: "bf-drag-ghost",
+      style: {
+        gridTemplateColumns: `repeat(${maxC + 1}, ${cellSizePx}px)`,
+      },
+    },
+    cells
+  );
+}
+
 function renderBlockFit() {
-  if (!bfRound) return;
+  if (!bfRound || isDraggingPiece) return;
   const palette = getPalette();
   renderBlockFitHeader();
   renderBlockFitFeedback();
@@ -489,12 +623,19 @@ function renderBlockFit() {
 
   const gridEl = document.getElementById("blockfit-grid");
   gridEl.replaceChildren();
+  gridEl.onmouseleave = () => {
+    if (!isDraggingPiece) {
+      bfHoverOrigin = null;
+      clearGridShadow();
+    }
+  };
   for (let r = 0; r < BOARD_SIZE; r += 1) {
     for (let c = 0; c < BOARD_SIZE; c += 1) {
       const val = bfRound.board[r][c];
       const key = `${r},${c}`;
       const isPreviewCell = previewCells.has(key);
       const isHint = bfHintCells.has(key);
+      const isJustPlaced = bfJustPlacedCells.has(key);
       const cellBtn = el("button", {
         type: "button",
         role: "gridcell",
@@ -504,18 +645,13 @@ function renderBlockFit() {
         className:
           "bf-cell" +
           (val !== -1 ? " filled" : "") +
+          (isJustPlaced ? " just-placed" : "") +
           (isPreviewCell ? (previewValid ? " preview-valid" : " preview-invalid") : "") +
           (isHint ? " hint-pulse" : ""),
         style: val !== -1 ? { background: palette.tiles[val % palette.tiles.length] } : {},
       });
-      cellBtn.addEventListener("mouseenter", () => {
-        bfHoverOrigin = [r, c];
-        renderBlockFit();
-      });
-      cellBtn.addEventListener("focus", () => {
-        bfHoverOrigin = [r, c];
-        renderBlockFit();
-      });
+      cellBtn.addEventListener("mouseenter", () => updateHoverPreviewInPlace(r, c));
+      cellBtn.addEventListener("focus", () => updateHoverPreviewInPlace(r, c));
       cellBtn.addEventListener("keydown", (e) => handleGridKeyDown(e, r, c));
       cellBtn.addEventListener("click", () => handlePlaceAt(r, c));
       gridEl.appendChild(cellBtn);
@@ -525,6 +661,7 @@ function renderBlockFit() {
   const trayEl = document.getElementById("blockfit-tray");
   trayEl.replaceChildren();
   bfRound.pieces.forEach((piece, idx) => {
+    const pieceColor = palette.tiles[piece.colorIdx % palette.tiles.length];
     const maxR = Math.max(...piece.cells.map(([r]) => r));
     const maxC = Math.max(...piece.cells.map(([, c]) => c));
     const filledSet = new Set(piece.cells.map(([r, c]) => `${r},${c}`));
@@ -536,7 +673,7 @@ function renderBlockFit() {
           el("div", {
             className: "bf-mini-cell",
             style: {
-              background: has ? palette.tiles[piece.colorIdx % palette.tiles.length] : "transparent",
+              background: has ? pieceColor : "transparent",
             },
           })
         );
@@ -546,6 +683,7 @@ function renderBlockFit() {
       "button",
       {
         type: "button",
+        "data-piece-idx": String(idx),
         "aria-label": `Shape ${idx + 1}${piece.placed ? " (placed)" : ""}`,
         "aria-pressed": idx === bfSelectedIndex && !piece.placed ? "true" : "false",
         className:
@@ -565,12 +703,136 @@ function renderBlockFit() {
       ]
     );
     pieceBtn.disabled = piece.placed;
-    pieceBtn.addEventListener("click", () => {
-      bfSelectedIndex = idx;
-      bfHintCells = new Set();
-      bfFeedbackKind = "";
-      renderBlockFit();
+
+    pieceBtn.addEventListener("pointerdown", (startEvt) => {
+      if (piece.placed || bfTutorialOpen) return;
+      if (startEvt.button && startEvt.button !== 0) return;
+      if (typeof bfDragCleanup === "function") bfDragCleanup();
+
+      const startX = startEvt.clientX;
+      const startY = startEvt.clientY;
+      const pointerId = startEvt.pointerId;
+      const liftPx = startEvt.pointerType === "touch" ? 68 : 0;
+      let dragging = false;
+      let ghostEl = null;
+      let lastShadow = null;
+
+      const gridNode = document.getElementById("blockfit-grid");
+      const gridRect = gridNode.getBoundingClientRect();
+      const pad = 9;
+      const gap = 6;
+      const innerWidth = Math.max(150, gridRect.width - pad * 2);
+      const cellPitch = (innerWidth + gap) / BOARD_SIZE;
+      const cellVisualSize = Math.max(24, cellPitch - gap);
+      const pieceCols = maxC + 1;
+      const pieceRows = maxR + 1;
+      const ghostWidth = pieceCols * cellVisualSize + maxC * gap;
+      const ghostHeight = pieceRows * cellVisualSize + maxR * gap;
+
+      const computeCurrentCoords = (clientX, clientY) => {
+        const gRect = gridNode.getBoundingClientRect();
+        const innerLeft = gRect.left + pad;
+        const innerTop = gRect.top + pad;
+        const pitch = (gRect.width - pad * 2 + gap) / BOARD_SIZE;
+        const tlX = clientX - ghostWidth / 2;
+        const tlY = clientY - liftPx - ghostHeight / 2;
+        return {
+          tlX,
+          tlY,
+          rowFloat: (tlY - innerTop) / pitch,
+          colFloat: (tlX - innerLeft) / pitch,
+        };
+      };
+
+      const cleanupDrag = () => {
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onCancel);
+        window.removeEventListener("blur", onCancel);
+        isDraggingPiece = false;
+        if (ghostEl) {
+          ghostEl.remove();
+          ghostEl = null;
+        }
+        document.querySelectorAll(".bf-drag-ghost").forEach((n) => n.remove());
+        pieceBtn.classList.remove("dragging-origin");
+        clearGridShadow();
+        bfDragCleanup = null;
+      };
+
+      const onMove = (moveEvt) => {
+        if (moveEvt.pointerId !== pointerId) return;
+        const dist = Math.hypot(moveEvt.clientX - startX, moveEvt.clientY - startY);
+        if (!dragging && dist > 6) {
+          dragging = true;
+          isDraggingPiece = true;
+          bfSelectedIndex = idx;
+          bfHintCells = new Set();
+          bfFeedbackKind = "";
+          pieceBtn.classList.add("dragging-origin");
+          trayEl.querySelectorAll(".bf-piece-btn").forEach((b, bIdx) => {
+            b.classList.toggle("selected", bIdx === idx);
+          });
+          ghostEl = createDragGhost(piece, cellVisualSize, pieceColor);
+          document.body.appendChild(ghostEl);
+          playPickupTick(isSoundOn());
+        }
+        if (dragging && ghostEl) {
+          moveEvt.preventDefault();
+          const coords = computeCurrentCoords(moveEvt.clientX, moveEvt.clientY);
+          ghostEl.style.transform = `translate3d(${coords.tlX}px, ${coords.tlY}px, 0) scale(1.06)`;
+          lastShadow = computeDragShadowPreview(
+            bfRound.board,
+            piece.cells,
+            coords.rowFloat,
+            coords.colFloat
+          );
+          applyShadowToGrid(lastShadow, pieceColor);
+        }
+      };
+
+      const onUp = (upEvt) => {
+        if (upEvt.pointerId !== pointerId) return;
+        const wasDragging = dragging;
+        let finalShadow = lastShadow;
+        if (wasDragging) {
+          const coords = computeCurrentCoords(upEvt.clientX, upEvt.clientY);
+          finalShadow = computeDragShadowPreview(
+            bfRound.board,
+            piece.cells,
+            coords.rowFloat,
+            coords.colFloat
+          );
+        }
+        cleanupDrag();
+        if (wasDragging) {
+          if (finalShadow?.isValid) {
+            finalizePiecePlacement(idx, finalShadow.originRow, finalShadow.originCol);
+          } else if (finalShadow) {
+            bfFeedbackKind = "invalid";
+            renderBlockFitFeedback();
+          }
+        } else {
+          bfSelectedIndex = idx;
+          bfHintCells = new Set();
+          bfFeedbackKind = "";
+          playPickupTick(isSoundOn());
+          renderBlockFit();
+        }
+      };
+
+      const onCancel = (cancelEvt) => {
+        if (cancelEvt?.pointerId !== undefined && cancelEvt.pointerId !== pointerId) return;
+        cleanupDrag();
+      };
+
+      bfDragCleanup = cleanupDrag;
+      window.addEventListener("pointermove", onMove, { passive: false });
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onCancel);
+      window.addEventListener("blur", onCancel);
     });
+
     trayEl.appendChild(pieceBtn);
   });
 }
@@ -591,19 +853,12 @@ function handleGridKeyDown(e, r, c) {
   nextCell?.focus();
 }
 
-async function handlePlaceAt(row, col) {
+async function finalizePiecePlacement(pieceIndex, originRow, originCol) {
   if (!bfRound || bfTutorialOpen) return;
-  const piece = bfRound.pieces[bfSelectedIndex];
+  const piece = bfRound.pieces[pieceIndex];
   if (!piece || piece.placed) return;
 
-  const snap = findNearestValidPlacement(bfRound.board, piece.cells, row, col);
-  if (!snap) {
-    bfFeedbackKind = "invalid";
-    renderBlockFitFeedback();
-    return;
-  }
-
-  const res = placePiece(bfRound.board, piece.cells, snap.originRow, snap.originCol, piece.colorIdx);
+  const res = placePiece(bfRound.board, piece.cells, originRow, originCol, piece.colorIdx);
   if (!res) return;
 
   bfRound.board = res.board;
@@ -612,7 +867,12 @@ async function handlePlaceAt(row, col) {
   piece.placed = true;
   bfHoverOrigin = null;
   bfHintCells = new Set();
+  bfJustPlacedCells = new Set(piece.cells.map(([dr, dc]) => `${originRow + dr},${originCol + dc}`));
+  setTimeout(() => {
+    bfJustPlacedCells = new Set();
+  }, 320);
   bfFeedbackKind = res.linesCleared > 0 ? "cleared" : "";
+  showBoardScorePop(res.linesCleared > 0 ? `+${res.points} ✨` : `+${res.points}`);
   playBlockSnap(isSoundOn(), res.linesCleared);
 
   const nextUnplaced = bfRound.pieces.findIndex((p) => !p.placed);
@@ -634,6 +894,20 @@ async function handlePlaceAt(row, col) {
     }
   }
   renderBlockFit();
+}
+
+async function handlePlaceAt(row, col) {
+  if (!bfRound || bfTutorialOpen) return;
+  const piece = bfRound.pieces[bfSelectedIndex];
+  if (!piece || piece.placed) return;
+
+  const snap = findNearestValidPlacement(bfRound.board, piece.cells, row, col);
+  if (!snap) {
+    bfFeedbackKind = "invalid";
+    renderBlockFitFeedback();
+    return;
+  }
+  await finalizePiecePlacement(bfSelectedIndex, snap.originRow, snap.originCol);
 }
 
 function rotateSelectedPiece() {
@@ -671,21 +945,37 @@ async function finishBlockFit(completedShapes) {
 function renderAffectGrid() {
   const grid = document.getElementById("affect-grid");
   grid.replaceChildren();
-  for (const tag of TRIGGER_TAGS) {
+  const profiles = normalizeIfThenProfiles(
+    appState?.ifThenProfiles,
+    appState?.ifThenPlan,
+    appState?.hobbies
+  );
+  const configuredKeys = new Set(profiles.map((p) => (p.triggerKey || "any").toLowerCase()));
+
+  TRIGGER_TAGS.forEach((tag, idx) => {
+    const hasCustomPlan = configuredKeys.has(tag.key.toLowerCase());
+    const children = [
+      el("span", { className: "affect-emoji", textContent: tag.emoji, "aria-hidden": "true" }),
+      el("span", { textContent: pickLocalized(tag.label, activeLang) }),
+    ];
+    if (hasCustomPlan) {
+      children.push(
+        el("span", { className: "affect-plan-tag", textContent: t("ifThenHasPlanMark", activeLang) })
+      );
+    }
     const btn = el(
       "button",
       {
         type: "button",
         "aria-pressed": loggedTriggerThisVisit === tag.key ? "true" : "false",
         className: `affect-tile${loggedTriggerThisVisit === tag.key ? " selected" : ""}`,
+        style: { animationDelay: `${idx * 35}ms` },
       },
-      [
-        el("span", { className: "affect-emoji", textContent: tag.emoji, "aria-hidden": "true" }),
-        el("span", { textContent: pickLocalized(tag.label, activeLang) }),
-      ]
+      children
     );
     btn.addEventListener("click", async () => {
       loggedTriggerThisVisit = tag.key;
+      userManuallySwitchedHobby = false;
       playTapChime(isSoundOn());
       if (!isPreview) {
         appState = await updateState((curr) => {
@@ -695,10 +985,10 @@ function renderAffectGrid() {
         renderHud();
       }
       renderAffectGrid();
-      setTimeout(() => goToStep(4), 450);
+      setTimeout(() => goToStep(4), 380);
     });
     grid.appendChild(btn);
-  }
+  });
 }
 
 /* STEP 4: Real-Life 30s Reset + Optional Timer */
@@ -751,8 +1041,21 @@ function renderHobby() {
   document.getElementById("hobby-name").textContent = hobby.name;
   document.getElementById("hobby-micro").textContent = hobby.microAction;
 
+  const resolved = resolveIfThenProfile(appState, loggedTriggerThisVisit);
+  const plan = resolved.profile || appState.ifThenPlan;
+  const badgeEl = document.getElementById("if-then-reason-badge");
+  if (badgeEl) {
+    const matchedTag = TRIGGER_TAGS.find((x) => x.key === plan?.triggerKey);
+    badgeEl.classList.remove("hidden");
+    badgeEl.textContent =
+      resolved.matchedByReason && matchedTag
+        ? t("ifThenMatchedBadge", activeLang, {
+            reason: `${matchedTag.emoji} ${pickLocalized(matchedTag.label, activeLang)}`,
+          })
+        : t("ifThenDefaultBadge", activeLang);
+  }
+
   const ifBox = document.getElementById("if-then-box");
-  const plan = appState.ifThenPlan;
   if (plan?.triggerContext) {
     const rawPlanHobby = appState.hobbies.find((h) => h.id === plan.hobbyId) || hobby;
     const planHobby = localizeHobbyIfPreview(rawPlanHobby);
@@ -878,8 +1181,10 @@ function renderMysteryDropCard() {
   const descEl = document.getElementById("mystery-drop-desc");
   const kindEl = document.getElementById("mystery-drop-kind");
 
+  const cardEl = document.getElementById("mystery-drop-card");
   artEl.replaceChildren();
   if (!mysteryRevealed) {
+    cardEl?.classList.remove("revealed");
     titleEl.textContent = t("mysteryDropTitle", activeLang);
     artEl.appendChild(el("div", { className: "mystery-emoji-hero", textContent: "🎁" }));
     nameEl.textContent = t("mysteryTapReveal", activeLang);
@@ -887,6 +1192,7 @@ function renderMysteryDropCard() {
     kindEl.textContent = "";
     return;
   }
+  cardEl?.classList.add("revealed");
 
   if (!drop?.reward) return;
   const reward = drop.reward;
@@ -1125,7 +1431,15 @@ async function init() {
     if (requestedStep >= 1 && requestedStep <= 5) {
       initialStep = requestedStep;
     }
+    const reqTrigger = params.get("trigger");
+    if (reqTrigger) {
+      loggedTriggerThisVisit = reqTrigger;
+    }
   }
+
+  const unlockOnce = () => unlockAudio();
+  document.addEventListener("pointerdown", unlockOnce, { once: true, passive: true });
+  document.addEventListener("keydown", unlockOnce, { once: true, passive: true });
 
   renderTexts();
   goToStep(initialStep);
@@ -1162,6 +1476,7 @@ async function init() {
   document.getElementById("blockfit-rotate-btn").addEventListener("click", rotateSelectedPiece);
   document.getElementById("switch-hobby-btn").addEventListener("click", () => {
     if (appState.hobbies.length > 1) {
+      userManuallySwitchedHobby = true;
       currentHobbyIndex = (currentHobbyIndex + 1) % appState.hobbies.length;
       renderHobby();
     }

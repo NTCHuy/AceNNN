@@ -53,4 +53,22 @@ class BlockFitEngineTest {
         assertEquals(0, snap.originRow)
         assertEquals(3, snap.originCol)
     }
+
+    @Test
+    fun `drag shadow preview snaps cleanly and flags line clears`() {
+        val board = createEmptyBoard()
+        board[0][0] = 0
+        board[0][1] = 0
+        board[0][2] = 0
+        val bar2 = PIECE_SHAPES.first { it.id == "bar2" }.cells
+        val shadow = computeDragShadowPreview(board, bar2, 0.1f, 3.2f)
+        assertNotNull(shadow)
+        assertTrue(shadow!!.isValid)
+        assertEquals(0, shadow.originRow)
+        assertEquals(3, shadow.originCol)
+        assertTrue(shadow.willClearRows.contains(0))
+
+        val outside = computeDragShadowPreview(board, bar2, 8.0f, 1.0f)
+        assertEquals(null, outside)
+    }
 }

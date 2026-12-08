@@ -88,6 +88,12 @@ describe("gamification, anti-shame ranks & cute rewards", () => {
     assert.equal(res.valid, true);
     assert.equal(res.data.gamification.xp, 0);
     assert.equal(res.data.gamification.activePalette, "sage_forest");
+    assert.equal(res.data.gamification.soundEnabled, true);
+
+    const muted = createDefaultState("en");
+    muted.gamification.soundEnabled = false;
+    const preserved = validateImportPayload(muted);
+    assert.equal(preserved.data.gamification.soundEnabled, false);
 
     const equipped = setActivePalette(res.data, "amber_lantern");
     assert.equal(equipped.gamification.activePalette, "sage_forest");

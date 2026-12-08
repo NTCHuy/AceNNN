@@ -6,12 +6,8 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,10 +35,6 @@ object PanicCoordinator {
         if (settings.muteMediaOnPanic) {
             requestTemporaryAudioMute(appContext)
         }
-        if (settings.hapticOnPanic) {
-            vibrateGentleInterrupt(appContext)
-        }
-
         val rescueIntent = Intent(appContext, PanicRescueActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
@@ -53,6 +45,13 @@ object PanicCoordinator {
             putExtra(EXTRA_PANIC_SOURCE, source)
         }
         appContext.startActivity(rescueIntent)
+
+        // Fire haptic right as PanicRescueActivity enters foreground so Android 13/14 never suppresses it
+        if (settings.hapticOnPanic) {
+            mainHandler.postDelayed({
+                vibrateGentleInterrupt(appContext)
+            }, 130L)
+        }
 
         // Log redirect & wave-caught XP async so rescue screen appears without disk-I/O latency
         scope.launch {
@@ -71,21 +70,7 @@ object PanicCoordinator {
     }
 
     fun vibrateGentleInterrupt(context: Context) {
-        try {
-            val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-            if (vibrator?.hasVibrator() == true) {
-                // Crisp double pattern-interrupt tap
-                val effect = VibrationEffect.createWaveform(longArrayOf(0L, 60L, 55L, 85L), -1)
-                vibrator.vibrate(effect)
-            }
-        } catch (_: Exception) {
-            // Best-effort haptic
-        }
+        RescueAudioCue.vibratePanicInterrupt(context, enabled = true)
     }
 
     private fun requestTemporaryAudioMute(context: Context) {
@@ -95,7 +80,7 @@ object PanicCoordinator {
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                 .build()
-            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(attrs)
                 .setOnAudioFocusChangeListener { }
                 .build()
@@ -103,8 +88,8 @@ object PanicCoordinator {
             activeAudioFocusRequest = req
             audioManager.requestAudioFocus(req)
 
-            // Release exclusive focus shortly after pausing background media so user's hobby music can play later
-            mainHandler.postDelayed({ abandonAudioFocus(context) }, 1600L)
+            // Release focus promptly after pausing background media so AceNNN's own cues play cleanly
+            mainHandler.postDelayed({ abandonAudioFocus(context) }, 550L)
         } catch (_: Exception) {
             // Audio focus is best-effort
         }

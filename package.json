@@ -1,6 +1,6 @@
 {
   "name": "acennn",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Free, open-source, 100% local-first anti-shame browser extension for Desktop & Mobile (Chrome, Firefox, Edge, Android, iOS) that redirects urges into tiny positive habits.",
   "type": "module",
   "private": true,
