@@ -196,6 +196,21 @@ describe("Android Panic Rescue Project Integrity & Extension Interop", () => {
 
     const readmeVi = fs.readFileSync(path.resolve("README.vi.md"), "utf8");
     assert.ok(readmeVi.includes("[English](README.md)"));
+
+    const fdroidCheckWorkflow = fs.readFileSync(
+      path.resolve(".github/workflows/fdroid-check.yml"),
+      "utf8"
+    );
+    assert.ok(fdroidCheckWorkflow.includes("fdroid lint"));
+    assert.ok(fdroidCheckWorkflow.includes("fdroid build"));
+    assert.ok(fdroidCheckWorkflow.includes("fdroid scanner"));
+
+    const fdroidRepoWorkflow = fs.readFileSync(
+      path.resolve(".github/workflows/fdroid-repo.yml"),
+      "utf8"
+    );
+    assert.ok(fdroidRepoWorkflow.includes("fdroid update"));
+    assert.ok(fdroidRepoWorkflow.includes("actions/deploy-pages"));
   });
 
   it("ensures all Kotlin sources & test files exist cleanly with zero personal paths", () => {

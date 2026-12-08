@@ -97,8 +97,12 @@ Need an instant hardware Panic Button outside the browser (anywhere on your phon
 - **100% Compatible Backups:** Import/export the same `acennn_state_v1` JSON file (including Living Sanctuary XP, unlocked cute animals, and multiple reason-matched If–Then profiles) with the Browser Extension.
 
 #### Install Steps
-1. Download **`acennn-android-v*.apk`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (or build locally with Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`).
-2. Install the APK on your Android 8.0+ phone.
+1. **Via F-Droid / Droid-ify / Neo Store (Recommended for auto-updates):**
+   - Open [https://ntchuy.github.io/AceNNN/](https://ntchuy.github.io/AceNNN/) on your phone and tap **Add to F-Droid**, or add the repository manually:
+     - **Repo URL:** `https://ntchuy.github.io/AceNNN/fdroid/repo`
+     - **SHA-256 Fingerprint:** `D4:59:6F:5A:EB:AA:89:47:0B:01:E9:9E:5C:51:0E:7E:67:FF:5D:6B:D3:16:09:E2:CA:CF:AE:89:4D:DB:38:E9`
+   - **Obtainium** users can also track `https://github.com/NTCHuy/AceNNN` directly.
+2. **Or direct APK:** Download **`acennn-android-v*.apk`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (or build locally with Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`) and install on Android 8.0+.
 3. Follow the 4-step Onboarding wizard:
    - Pin the **Home Screen Widget** and add the **Focus Reset** tile to your **Control Center / Quick Settings** (works cleanly inside every app!).
    - *(Optional)* Enable **Vol Up + Vol Down** inside **Panic → Advanced Settings** (on Android 13+, grant *"Allow restricted settings"* in App Info first and set Battery to **Unrestricted**).

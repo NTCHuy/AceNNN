@@ -97,8 +97,12 @@ Cần nút giải cứu tức thì bên ngoài trình duyệt (dù đang mở b�
 - **Sao lưu tương thích 100%:** Nhập/xuất cùng một định dạng JSON `acennn_state_v1` (gồm cả XP Khu bảo tồn, thẻ thú đã mở và nhiều hồ sơ Nếu–Thì theo lý do) giữa trình duyệt và điện thoại.
 
 #### Các bước cài đặt
-1. Tải **`acennn-android-v*.apk`** từ [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (sắp có trên **F-Droid**, hoặc tự build bằng Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`).
-2. Cài file APK trên điện thoại Android 8.0+.
+1. **Qua F-Droid / Droid-ify / Neo Store (Khuyên dùng để tự cập nhật):**
+   - Mở [https://ntchuy.github.io/AceNNN/](https://ntchuy.github.io/AceNNN/) trên điện thoại và chạm **Add to F-Droid**, hoặc thêm kho thủ công:
+     - **Repo URL:** `https://ntchuy.github.io/AceNNN/fdroid/repo`
+     - **SHA-256 Fingerprint:** `D4:59:6F:5A:EB:AA:89:47:0B:01:E9:9E:5C:51:0E:7E:67:FF:5D:6B:D3:16:09:E2:CA:CF:AE:89:4D:DB:38:E9`
+   - Người dùng **Obtainium** có thể theo dõi trực tiếp `https://github.com/NTCHuy/AceNNN`.
+2. **Hoặc tải APK trực tiếp:** Tải **`acennn-android-v*.apk`** từ [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (hoặc tự build bằng Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`) rồi cài trên Android 8.0+.
 3. Làm theo 4 bước hướng dẫn khởi đầu:
    - Ghim **Widget màn hình chính** và thêm ô **Focus Reset** vào **Control Center / Cài đặt nhanh** (mở mượt trong mọi app!).
    - *(Tùy chọn)* Bật **Tăng + Giảm âm lượng** trong **Giải cứu → Cài đặt nâng cao** (trên Android 13+, cấp quyền *"Cho phép cài đặt bị hạn chế"* trong Thông tin ứng dụng trước và đặt Pin ở mức **Không hạn chế**).

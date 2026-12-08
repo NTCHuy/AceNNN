@@ -1,0 +1,99 @@
+name: F-Droid Check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "fastlane/**"
+      - ".github/workflows/fdroid-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "fastlane/**"
+      - ".github/workflows/fdroid-check.yml"
+
+jobs:
+  fdroid-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Gradle 8.2.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.2.1"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install fdroidserver & expose Android build-tools
+        run: |
+          pip install --upgrade pip fdroidserver
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$BUILD_TOOLS_DIR" ]; then
+            echo "$BUILD_TOOLS_DIR" >> "$GITHUB_PATH"
+          fi
+          fdroid --version
+
+      - name: Prepare ephemeral F-Droid check workspace & lint recipe
+        run: |
+          rm -rf /tmp/fdroid-check
+          mkdir -p /tmp/fdroid-check/metadata /tmp/fdroid-check/repo /tmp/fdroid-check/unsigned /tmp/fdroid-check/tmp
+          python3 - <<'PY'
+          import os, yaml
+          from pathlib import Path
+
+          cfg = {
+              "sdk_path": os.environ["ANDROID_HOME"],
+              "repo_url": "https://example.invalid/fdroid/repo",
+              "repo_name": "AceNNN Check",
+          }
+          Path("/tmp/fdroid-check/config.yml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+          PY
+          chmod 600 /tmp/fdroid-check/config.yml
+          cp android/fdroid/org.acennn.android.yml /tmp/fdroid-check/metadata/org.acennn.android.yml
+          cd /tmp/fdroid-check
+          fdroid readmeta
+          fdroid lint org.acennn.android
+
+      - name: Point ephemeral recipe at current workspace SHA & run fdroid build + scanner
+        run: |
+          python3 - <<'PY'
+          import os, yaml
+          from pathlib import Path
+
+          meta_path = Path("/tmp/fdroid-check/metadata/org.acennn.android.yml")
+          data = yaml.safe_load(meta_path.read_text(encoding="utf-8"))
+          data["Repo"] = f"file://{os.environ['GITHUB_WORKSPACE']}"
+          data["Builds"][-1]["commit"] = os.environ["GITHUB_SHA"]
+          meta_path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+          PY
+          cd /tmp/fdroid-check
+          set -o pipefail
+          fdroid build --no-tarball --verbose --latest org.acennn.android 2>&1 | tee /tmp/fdroid-check/fdroid-build.log
+          fdroid scanner --verbose org.acennn.android 2>&1 | tee /tmp/fdroid-check/fdroid-scanner.log
+          ls -la /tmp/fdroid-check/unsigned/
+          test -n "$(find /tmp/fdroid-check/unsigned -maxdepth 1 -name '*.apk' -print -quit)"
+
+      - name: Upload F-Droid verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fdroid-check-logs
+          path: |
+            /tmp/fdroid-check/fdroid-build.log
+            /tmp/fdroid-check/fdroid-scanner.log

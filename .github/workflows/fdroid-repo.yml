@@ -1,0 +1,320 @@
+name: F-Droid Pages Repo
+
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install fdroidserver & expose Android build-tools
+        run: |
+          pip install --upgrade pip fdroidserver
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$BUILD_TOOLS_DIR" ]; then
+            echo "$BUILD_TOOLS_DIR" >> "$GITHUB_PATH"
+          fi
+
+      - name: Decode release keystore & compute SHA-256 fingerprint
+        env:
+          ACENNN_KEYSTORE_BASE64: ${{ secrets.ACENNN_KEYSTORE_BASE64 }}
+          ACENNN_KEYSTORE_PASSWORD: ${{ secrets.ACENNN_KEYSTORE_PASSWORD }}
+          ACENNN_KEY_ALIAS: ${{ secrets.ACENNN_KEY_ALIAS }}
+          ACENNN_KEY_PASSWORD: ${{ secrets.ACENNN_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ACENNN_KEYSTORE_BASE64" ] || [ -z "$ACENNN_KEYSTORE_PASSWORD" ] || [ -z "$ACENNN_KEY_ALIAS" ] || [ -z "$ACENNN_KEY_PASSWORD" ]; then
+            echo "Missing signing secrets (ACENNN_KEYSTORE_BASE64, ACENNN_KEYSTORE_PASSWORD, ACENNN_KEY_ALIAS, ACENNN_KEY_PASSWORD)." >&2
+            exit 1
+          fi
+          printf '%s' "$ACENNN_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/acennn-release.jks"
+          chmod 600 "$RUNNER_TEMP/acennn-release.jks"
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from cryptography.hazmat.primitives import hashes
+          from cryptography.hazmat.primitives.serialization import pkcs12
+
+          jks_bytes = Path(os.environ["RUNNER_TEMP"], "acennn-release.jks").read_bytes()
+          password = os.environ["ACENNN_KEYSTORE_PASSWORD"].encode("utf-8")
+          _, cert, _ = pkcs12.load_key_and_certificates(jks_bytes, password)
+          if cert is None:
+              raise SystemExit("No certificate found in keystore")
+          fp_hex = cert.fingerprint(hashes.SHA256()).hex().upper()
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              fh.write(f"REPO_FINGERPRINT={fp_hex}\n")
+          print(f"Loaded signing certificate SHA-256: {fp_hex}")
+          PY
+
+      - name: Fetch signed Release APKs & build F-Droid repo index
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACENNN_KEYSTORE_PASSWORD: ${{ secrets.ACENNN_KEYSTORE_PASSWORD }}
+          ACENNN_KEY_ALIAS: ${{ secrets.ACENNN_KEY_ALIAS }}
+          ACENNN_KEY_PASSWORD: ${{ secrets.ACENNN_KEY_PASSWORD }}
+        run: |
+          rm -rf /tmp/fdroid-pages
+          mkdir -p /tmp/fdroid-pages/repo /tmp/fdroid-pages/metadata/org.acennn.android
+
+          python3 - <<'PY'
+          import json
+          import os
+          import shutil
+          import urllib.request
+          import yaml
+          from pathlib import Path
+
+          repo_slug = os.environ["GITHUB_REPOSITORY"]
+          owner, repo_name = repo_slug.split("/", 1)
+          owner_lower = owner.lower()
+          token = os.environ["GITHUB_TOKEN"]
+
+          req = urllib.request.Request(
+              f"https://api.github.com/repos/{repo_slug}/releases?per_page=5",
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "User-Agent": "AceNNN-FDroid-Repo-Builder",
+              },
+          )
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              releases = json.loads(resp.read().decode("utf-8"))
+
+          downloaded = 0
+          repo_dir = Path("/tmp/fdroid-pages/repo")
+          for rel in releases:
+              if rel.get("draft") or rel.get("prerelease"):
+                  continue
+              for asset in rel.get("assets", []):
+                  name = asset.get("name", "")
+                  if name.startswith("acennn-android-v") and name.endswith(".apk") and not name.endswith("-unsigned.apk"):
+                      dl_req = urllib.request.Request(
+                          asset["browser_download_url"],
+                          headers={
+                              "Accept": "application/octet-stream",
+                              "Authorization": f"Bearer {token}",
+                              "User-Agent": "AceNNN-FDroid-Repo-Builder",
+                          },
+                      )
+                      with urllib.request.urlopen(dl_req, timeout=60) as apk_resp:
+                          (repo_dir / name).write_bytes(apk_resp.read())
+                      downloaded += 1
+                      print(f"Downloaded signed APK: {name}")
+
+          if downloaded == 0:
+              raise SystemExit("No signed acennn-android-v*.apk found in the latest 5 GitHub Releases.")
+
+          cfg = {
+              "sdk_path": os.environ["ANDROID_HOME"],
+              "repo_url": f"https://{owner_lower}.github.io/{repo_name}/fdroid/repo",
+              "repo_name": "AceNNN F-Droid Repo",
+              "repo_icon": "repo-icon.png",
+              "repo_description": "Official F-Droid repository for AceNNN.",
+              "archive_older": 0,
+              "keystore": os.path.join(os.environ["RUNNER_TEMP"], "acennn-release.jks"),
+              "keystorepass": os.environ["ACENNN_KEYSTORE_PASSWORD"],
+              "repo_keyalias": os.environ["ACENNN_KEY_ALIAS"],
+              "keypass": os.environ["ACENNN_KEY_PASSWORD"],
+          }
+          cfg_path = Path("/tmp/fdroid-pages/config.yml")
+          cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+          os.chmod(cfg_path, 0o600)
+
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as fh:
+              fh.write(f"OWNER_LOWER={owner_lower}\n")
+              fh.write(f"REPO_NAME={repo_name}\n")
+          PY
+
+          cp android/fdroid/org.acennn.android.yml /tmp/fdroid-pages/metadata/org.acennn.android.yml
+          cp -r fastlane/metadata/android/* /tmp/fdroid-pages/metadata/org.acennn.android/
+          for locale_dir in /tmp/fdroid-pages/metadata/org.acennn.android/*/; do
+            if [ -d "${locale_dir}images" ]; then
+              cp -r "${locale_dir}images/"* "${locale_dir}"
+            fi
+          done
+          cp fastlane/metadata/android/en-US/images/icon.png /tmp/fdroid-pages/repo-icon.png
+
+          cd /tmp/fdroid-pages
+          fdroid update --verbose
+
+      - name: Assemble GitHub Pages static site
+        run: |
+          rm -rf /tmp/site
+          mkdir -p /tmp/site/fdroid
+          cp -r /tmp/fdroid-pages/repo /tmp/site/fdroid/repo
+          cp fastlane/metadata/android/en-US/images/icon.png /tmp/site/icon.png
+
+          python3 - <<'PY'
+          import html
+          import os
+          from pathlib import Path
+
+          owner_lower = os.environ["OWNER_LOWER"]
+          repo_name = os.environ["REPO_NAME"]
+          repo_slug = os.environ["GITHUB_REPOSITORY"]
+          fp = os.environ["REPO_FINGERPRINT"]
+          fp_colon = ":".join(fp[i:i + 2] for i in range(0, len(fp), 2))
+          repo_url = f"https://{owner_lower}.github.io/{repo_name}/fdroid/repo"
+          fdroid_deep_link = f"fdroidrepos://{owner_lower}.github.io/{repo_name}/fdroid/repo?fingerprint={fp}"
+          releases_url = f"https://github.com/{repo_slug}/releases"
+
+          page = f"""<!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>AceNNN — F-Droid Repository</title>
+            <link rel="icon" type="image/png" href="icon.png">
+            <style>
+              :root {{ color-scheme: dark; }}
+              * {{ box-sizing: border-box; }}
+              body {{
+                margin: 0;
+                min-height: 100vh;
+                display: grid;
+                place-items: center;
+                padding: 24px;
+                background: #16352A;
+                color: #FAF6EF;
+                font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+              }}
+              main {{
+                width: 100%;
+                max-width: 520px;
+                padding: 32px 28px;
+                border-radius: 20px;
+                background: #1D4436;
+                border: 1px solid rgba(116, 217, 168, 0.25);
+                text-align: center;
+              }}
+              .logo {{
+                width: 84px;
+                height: 84px;
+                border-radius: 20px;
+                margin-bottom: 16px;
+              }}
+              h1 {{
+                margin: 0 0 6px;
+                font-size: 28px;
+                letter-spacing: -0.02em;
+              }}
+              .subtitle {{
+                margin: 0 0 24px;
+                color: #A7F3D0;
+                font-size: 15px;
+              }}
+              .actions {{
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                justify-content: center;
+                margin-bottom: 24px;
+              }}
+              a.btn {{
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-height: 44px;
+                padding: 10px 18px;
+                border-radius: 12px;
+                font-weight: 600;
+                font-size: 14px;
+                text-decoration: none;
+              }}
+              .btn-primary {{
+                background: #2A855E;
+                color: #FAF6EF;
+                border: 1px solid #74D9A8;
+              }}
+              .btn-secondary {{
+                background: transparent;
+                color: #FAF6EF;
+                border: 1px solid rgba(250, 246, 239, 0.3);
+              }}
+              .field {{
+                text-align: left;
+                margin-top: 14px;
+              }}
+              label {{
+                display: block;
+                font-size: 12px;
+                color: #A7F3D0;
+                margin-bottom: 4px;
+              }}
+              code {{
+                display: block;
+                padding: 10px 12px;
+                border-radius: 10px;
+                background: #112920;
+                color: #FAF6EF;
+                font-size: 12px;
+                word-break: break-all;
+                user-select: all;
+              }}
+            </style>
+          </head>
+          <body>
+            <main>
+              <img class="logo" src="icon.png" alt="AceNNN">
+              <h1>AceNNN</h1>
+              <p class="subtitle">F-Droid Repository</p>
+              <div class="actions">
+                <a class="btn btn-primary" href="{html.escape(fdroid_deep_link, quote=True)}">Add to F-Droid</a>
+                <a class="btn btn-secondary" href="{html.escape(releases_url, quote=True)}">GitHub Releases</a>
+              </div>
+              <div class="field">
+                <label>Repository URL</label>
+                <code>{html.escape(repo_url)}</code>
+              </div>
+              <div class="field">
+                <label>SHA-256 Fingerprint</label>
+                <code>{html.escape(fp_colon)}</code>
+              </div>
+            </main>
+          </body>
+          </html>
+          """
+          Path("/tmp/site/index.html").write_text(page, encoding="utf-8")
+          PY
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
