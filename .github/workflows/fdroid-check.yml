@@ -56,15 +56,18 @@ jobs:
           rm -rf /tmp/fdroid-check
           mkdir -p /tmp/fdroid-check/config /tmp/fdroid-check/metadata /tmp/fdroid-check/repo /tmp/fdroid-check/unsigned /tmp/fdroid-check/tmp
           python3 - <<'PY'
-          import os, urllib.request, yaml
+          import os, urllib.request
           from pathlib import Path
+          from ruamel.yaml import YAML
 
+          yml = YAML()
           cfg = {
               "sdk_path": os.environ["ANDROID_HOME"],
               "repo_url": "https://example.invalid/fdroid/repo",
               "repo_name": "AceNNN Check",
           }
-          Path("/tmp/fdroid-check/config.yml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
+          with Path("/tmp/fdroid-check/config.yml").open("w", encoding="utf-8") as fh:
+              yml.dump(cfg, fh)
 
           fallback_cats = {
               "Sports & Health": {"name": {"en-US": "Sports & Health"}},
@@ -75,14 +78,15 @@ jobs:
               try:
                   url = f"https://gitlab.com/fdroid/fdroiddata/-/raw/master/config/{fname}"
                   with urllib.request.urlopen(url, timeout=15) as resp:
-                      parsed = yaml.safe_load(resp.read().decode("utf-8")) or fallback
+                      parsed = yml.load(resp.read().decode("utf-8")) or fallback
               except Exception:
                   parsed = fallback
               if isinstance(parsed, dict):
                   for entry in parsed.values():
                       if isinstance(entry, dict):
                           entry.pop("icon", None)
-              target.write_text(yaml.safe_dump(parsed, sort_keys=False), encoding="utf-8")
+              with target.open("w", encoding="utf-8") as fh:
+                  yml.dump(parsed, fh)
           PY
           chmod 600 /tmp/fdroid-check/config.yml
           cp android/fdroid/org.acennn.android.yml /tmp/fdroid-check/metadata/org.acennn.android.yml
@@ -93,14 +97,15 @@ jobs:
       - name: Point ephemeral recipe at current workspace SHA & run fdroid build + scanner
         run: |
           python3 - <<'PY'
-          import os, yaml
+          import os, re
           from pathlib import Path
 
           meta_path = Path("/tmp/fdroid-check/metadata/org.acennn.android.yml")
-          data = yaml.safe_load(meta_path.read_text(encoding="utf-8"))
-          data["Repo"] = f"file://{os.environ['GITHUB_WORKSPACE']}"
-          data["Builds"][-1]["commit"] = os.environ["GITHUB_SHA"]
-          meta_path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+          text = meta_path.read_text(encoding="utf-8")
+          text, n_repo = re.subn(r"(?m)^Repo:.*$", f"Repo: file://{os.environ['GITHUB_WORKSPACE']}", text, count=1)
+          text, n_commit = re.subn(r"(?m)^(\s*commit:).*$", rf"\1 {os.environ['GITHUB_SHA']}", text, count=1)
+          assert n_repo == 1 and n_commit == 1, f"Failed to patch Repo/commit ({n_repo}, {n_commit})"
+          meta_path.write_text(text, encoding="utf-8")
           PY
           cd /tmp/fdroid-check
           set -o pipefail
