@@ -3,6 +3,7 @@
 **English** | [Tiếng Việt](README.vi.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2a855e.svg)](LICENSE)
+[![F-Droid Repo](https://img.shields.io/badge/F--Droid-Repo-2a855e.svg)](https://ntchuy.github.io/AceNNN/)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-2a855e.svg)](#quick-install)
 [![Desktop & Mobile](https://img.shields.io/badge/Platforms-Desktop%20%7C%20Android%20%7C%20iOS-2a855e.svg)](#quick-install)
 [![Privacy](https://img.shields.io/badge/Privacy-100%25%20Local--First-2a855e.svg)](PRIVACY.md)
@@ -19,7 +20,7 @@ Zero accounts. Zero telemetry. Zero central servers. Zero fragile "Day 0" streak
 Pick your browser or mobile platform below (click any tab to expand):
 
 > **Quick jump:**
-> [🌐 Chrome / Brave / Edge](#tab-chrome) · [🦊 Firefox Desktop](#tab-firefox) · [📱 Firefox Android](#tab-firefox-android) · [🤖 Android Chromium](#tab-android-chromium) · [⚡ Android Panic App (APK)](#tab-android-apk) · [🍎 iOS (Orion & Safari)](#tab-ios)
+> [🌐 Chrome / Brave / Edge](#tab-chrome) · [🦊 Firefox Desktop](#tab-firefox) · [📱 Firefox Android](#tab-firefox-android) · [🤖 Android Chromium](#tab-android-chromium) · [⚡ Android App (F-Droid / APK)](#tab-android-apk) · [🍎 iOS (Orion & Safari)](#tab-ios)
 
 <a id="tab-chrome"></a>
 <details open>
@@ -86,7 +87,7 @@ Chromium-based Android browsers with extension support run the same Manifest V3 
 
 <a id="tab-android-apk"></a>
 <details>
-<summary><strong>⚡ Android Panic Rescue App (Native APK — Hardware Panic Shortcut)</strong></summary>
+<summary><strong>⚡ Android Panic Rescue App (F-Droid &amp; APK — Hardware Panic Shortcut)</strong></summary>
 
 Need an instant hardware Panic Button outside the browser (anywhere on your phone)? Install the native Kotlin/Compose **AceNNN Android** app in [`android/`](android/):
 
@@ -97,15 +98,23 @@ Need an instant hardware Panic Button outside the browser (anywhere on your phon
 - **100% Compatible Backups:** Import/export the same `acennn_state_v1` JSON file (including Living Sanctuary XP, unlocked cute animals, and multiple reason-matched If–Then profiles) with the Browser Extension.
 
 #### Install Steps
-1. **Via F-Droid / Droid-ify / Neo Store (Recommended for auto-updates):**
-   - Open [https://ntchuy.github.io/AceNNN/](https://ntchuy.github.io/AceNNN/) on your phone and tap **Add to F-Droid**, or add the repository manually:
-     - **Repo URL:** `https://ntchuy.github.io/AceNNN/fdroid/repo`
-     - **SHA-256 Fingerprint:** `D4:59:6F:5A:EB:AA:89:47:0B:01:E9:9E:5C:51:0E:7E:67:FF:5D:6B:D3:16:09:E2:CA:CF:AE:89:4D:DB:38:E9`
-   - **Obtainium** users can also track `https://github.com/NTCHuy/AceNNN` directly.
-2. **Or direct APK:** Download **`acennn-android-v*.apk`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (or build locally with Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`) and install on Android 8.0+.
-3. Follow the 4-step Onboarding wizard:
-   - Pin the **Home Screen Widget** and add the **Focus Reset** tile to your **Control Center / Quick Settings** (works cleanly inside every app!).
-   - *(Optional)* Enable **Vol Up + Vol Down** inside **Panic → Advanced Settings** (on Android 13+, grant *"Allow restricted settings"* in App Info first and set Battery to **Unrestricted**).
+
+**Option 1 — F-Droid / Droid-ify / Neo Store (Recommended — Auto-Updates):**
+1. Open **[https://ntchuy.github.io/AceNNN/](https://ntchuy.github.io/AceNNN/)** on your Android phone and tap **Add to F-Droid** to import the repository in one tap.
+2. *(Or add manually in F-Droid → **Settings → Repositories → `+`**)*:
+   - **Repository URL:** `https://ntchuy.github.io/AceNNN/fdroid/repo`
+   - **SHA-256 Fingerprint:** `D4:59:6F:5A:EB:AA:89:47:0B:01:E9:9E:5C:51:0E:7E:67:FF:5D:6B:D3:16:09:E2:CA:CF:AE:89:4D:DB:38:E9`
+3. Refresh repositories, search **AceNNN**, and tap **Install**. Future releases update automatically through your F-Droid client.
+
+**Option 2 — Obtainium (Auto-Updates from GitHub Releases):**
+- Add `https://github.com/NTCHuy/AceNNN` in **Obtainium**.
+
+**Option 3 — Direct APK (Manual Install):**
+- Download **`acennn-android-v*.apk`** from [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (or build locally with Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`) and install on Android 8.0+.
+
+**First-Run Setup (4-Step Onboarding):**
+- Pin the **Home Screen Widget** and add the **Focus Reset** tile to your **Control Center / Quick Settings** (works cleanly inside every app!).
+- *(Optional)* Enable **Vol Up + Vol Down** inside **Panic → Advanced Settings** (on Android 13+, grant *"Allow restricted settings"* in App Info first and set Battery to **Unrestricted**).
 
 </details>
 
@@ -138,7 +147,7 @@ Need an instant hardware Panic Button outside the browser (anywhere on your phon
 | **Firefox (Desktop 140+)** | `dist/firefox/` | MV3 DNR (5k rules) | Yes | Click **Enable Site Access** once |
 | **Firefox for Android (142+)** | `dist/firefox/` | MV3 DNR (`gecko_android`, 5k rules) | Yes | Mobile rule budget & touch UI |
 | **Lemur / Quetta / Edge (Android)** | `dist/chrome/` | Chromium DNR | Yes | Sideload `.zip` in Developer mode |
-| **Native Android Panic App (APK)** | `android/` | System-wide Hardware Panic (`Vol+`/`Vol-`) | Native Compose | Haptics, Stealth Icon & App Launcher |
+| **Native Android Panic App** | [F-Droid Repo](https://ntchuy.github.io/AceNNN/) / APK (`android/`) | System-wide Widget, Tile & Hardware Panic | Native Compose | Auto-updates via F-Droid, Haptics & Stealth Icon |
 | **Orion Browser (iOS)** | `dist/chrome/` or `.xpi` | WebKit DNR compatibility | Yes | Install archive in Orion settings |
 | **Safari (iOS / macOS)** | `dist/safari/` | Safari Web Extension MV3 | Yes | Convert via `xcrun safari-web-extension-converter` |
 

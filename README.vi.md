@@ -3,6 +3,7 @@
 [English](README.md) | **Tiếng Việt**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-2a855e.svg)](LICENSE)
+[![F-Droid Repo](https://img.shields.io/badge/F--Droid-Repo-2a855e.svg)](https://ntchuy.github.io/AceNNN/)
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-2a855e.svg)](#cài-đặt-nhanh)
 [![Desktop & Mobile](https://img.shields.io/badge/Nền%20tảng-Desktop%20%7C%20Android%20%7C%20iOS-2a855e.svg)](#cài-đặt-nhanh)
 [![Privacy](https://img.shields.io/badge/Quyền%20riêng%20tư-100%25%20Nội%20bộ-2a855e.svg)](PRIVACY.md)
@@ -19,7 +20,7 @@ Không tài khoản. Không telemetry. Không máy chủ trung tâm. Không xóa
 Chọn trình duyệt hoặc nền tảng di động của bạn bên dưới (nhấn từng mục để mở rộng):
 
 > **Đi nhanh:**
-> [🌐 Chrome / Brave / Edge](#tab-chrome) · [🦊 Firefox Desktop](#tab-firefox) · [📱 Firefox Android](#tab-firefox-android) · [🤖 Android Chromium](#tab-android-chromium) · [⚡ Ứng dụng Android (APK)](#tab-android-apk) · [🍎 iOS (Orion & Safari)](#tab-ios)
+> [🌐 Chrome / Brave / Edge](#tab-chrome) · [🦊 Firefox Desktop](#tab-firefox) · [📱 Firefox Android](#tab-firefox-android) · [🤖 Android Chromium](#tab-android-chromium) · [⚡ Ứng dụng Android (F-Droid / APK)](#tab-android-apk) · [🍎 iOS (Orion & Safari)](#tab-ios)
 
 <a id="tab-chrome"></a>
 <details open>
@@ -86,7 +87,7 @@ Các trình duyệt Chromium trên Android có hỗ trợ tiện ích đều ch�
 
 <a id="tab-android-apk"></a>
 <details>
-<summary><strong>⚡ Ứng dụng Android Panic Rescue (APK Native — Phím tắt giải cứu toàn hệ thống)</strong></summary>
+<summary><strong>⚡ Ứng dụng Android Panic Rescue (F-Droid &amp; APK — Phím tắt giải cứu toàn hệ thống)</strong></summary>
 
 Cần nút giải cứu tức thì bên ngoài trình duyệt (dù đang mở bất kỳ ứng dụng nào)? Hãy cài ứng dụng Kotlin/Compose **AceNNN Android** tại [`android/`](android/):
 
@@ -97,15 +98,23 @@ Cần nút giải cứu tức thì bên ngoài trình duyệt (dù đang mở b�
 - **Sao lưu tương thích 100%:** Nhập/xuất cùng một định dạng JSON `acennn_state_v1` (gồm cả XP Khu bảo tồn, thẻ thú đã mở và nhiều hồ sơ Nếu–Thì theo lý do) giữa trình duyệt và điện thoại.
 
 #### Các bước cài đặt
-1. **Qua F-Droid / Droid-ify / Neo Store (Khuyên dùng để tự cập nhật):**
-   - Mở [https://ntchuy.github.io/AceNNN/](https://ntchuy.github.io/AceNNN/) trên điện thoại và chạm **Add to F-Droid**, hoặc thêm kho thủ công:
-     - **Repo URL:** `https://ntchuy.github.io/AceNNN/fdroid/repo`
-     - **SHA-256 Fingerprint:** `D4:59:6F:5A:EB:AA:89:47:0B:01:E9:9E:5C:51:0E:7E:67:FF:5D:6B:D3:16:09:E2:CA:CF:AE:89:4D:DB:38:E9`
-   - Người dùng **Obtainium** có thể theo dõi trực tiếp `https://github.com/NTCHuy/AceNNN`.
-2. **Hoặc tải APK trực tiếp:** Tải **`acennn-android-v*.apk`** từ [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (hoặc tự build bằng Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`) rồi cài trên Android 8.0+.
-3. Làm theo 4 bước hướng dẫn khởi đầu:
-   - Ghim **Widget màn hình chính** và thêm ô **Focus Reset** vào **Control Center / Cài đặt nhanh** (mở mượt trong mọi app!).
-   - *(Tùy chọn)* Bật **Tăng + Giảm âm lượng** trong **Giải cứu → Cài đặt nâng cao** (trên Android 13+, cấp quyền *"Cho phép cài đặt bị hạn chế"* trong Thông tin ứng dụng trước và đặt Pin ở mức **Không hạn chế**).
+
+**Cách 1 — F-Droid / Droid-ify / Neo Store (Khuyên dùng — Tự động cập nhật):**
+1. Mở **[https://ntchuy.github.io/AceNNN/](https://ntchuy.github.io/AceNNN/)** trên điện thoại Android và chạm **Add to F-Droid** để thêm kho chỉ với một chạm.
+2. *(Hoặc thêm thủ công trong F-Droid → **Cài đặt → Kho lưu trữ → `+`**)*:
+   - **URL kho (Repository URL):** `https://ntchuy.github.io/AceNNN/fdroid/repo`
+   - **Dấu vân tay SHA-256:** `D4:59:6F:5A:EB:AA:89:47:0B:01:E9:9E:5C:51:0E:7E:67:FF:5D:6B:D3:16:09:E2:CA:CF:AE:89:4D:DB:38:E9`
+3. Làm mới danh sách kho, tìm **AceNNN** và nhấn **Cài đặt**. Các bản phát hành mới sẽ tự động cập nhật qua F-Droid.
+
+**Cách 2 — Obtainium (Tự cập nhật trực tiếp từ GitHub Releases):**
+- Thêm `https://github.com/NTCHuy/AceNNN` vào **Obtainium**.
+
+**Cách 3 — Cài APK thủ công:**
+- Tải **`acennn-android-v*.apk`** từ [GitHub Releases](https://github.com/NTCHuy/AceNNN/releases) (hoặc tự build bằng Java 17 + Gradle 8.2.1: `cd android && gradle assembleRelease`) rồi cài trên Android 8.0+.
+
+**Thiết lập lần đầu (Hướng dẫn 4 bước):**
+- Ghim **Widget màn hình chính** và thêm ô **Focus Reset** vào **Control Center / Cài đặt nhanh** (mở mượt trong mọi app!).
+- *(Tùy chọn)* Bật **Tăng + Giảm âm lượng** trong **Giải cứu → Cài đặt nâng cao** (trên Android 13+, cấp quyền *"Cho phép cài đặt bị hạn chế"* trong Thông tin ứng dụng trước và đặt Pin ở mức **Không hạn chế**).
 
 </details>
 
@@ -138,7 +147,7 @@ Cần nút giải cứu tức thì bên ngoài trình duyệt (dù đang mở b�
 | **Firefox (Desktop 140+)** | `dist/firefox/` | MV3 DNR (5k rules) | Có | Nhấn **Enable Site Access** 1 lần |
 | **Firefox cho Android (142+)** | `dist/firefox/` | MV3 DNR (`gecko_android`, 5k rules) | Có | Tối ưu rule mobile & cảm ứng |
 | **Lemur / Quetta / Edge (Android)** | `dist/chrome/` | Chromium DNR | Có | Sideload `.zip` ở Developer mode |
-| **Ứng dụng Android Native (APK)** | `android/` | Widget / Quick Tile / Phím âm lượng | Native Compose | Rung, Icon ngụy trang & Mở app sở thích |
+| **Ứng dụng Android Native** | [F-Droid Repo](https://ntchuy.github.io/AceNNN/) / APK (`android/`) | Widget / Quick Tile / Phím âm lượng | Native Compose | Tự cập nhật qua F-Droid, Rung & Icon ngụy trang |
 | **Orion Browser (iOS)** | `dist/chrome/` hoặc `.xpi` | WebKit DNR | Có | Cài file nén trong cài đặt Orion |
 | **Safari (iOS / macOS)** | `dist/safari/` | Safari Web Extension MV3 | Có | Đóng gói qua `xcrun safari-web-extension-converter` |
 
