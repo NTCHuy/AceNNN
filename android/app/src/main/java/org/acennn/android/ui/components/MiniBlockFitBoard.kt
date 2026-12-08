@@ -1,6 +1,5 @@
 package org.acennn.android.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -396,7 +395,7 @@ fun MiniBlockFitBoard(
                 }
 
                 // Floating score burst badge
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = scorePopText != null,
                     enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.7f),
                     exit = fadeOut(tween(350)),
